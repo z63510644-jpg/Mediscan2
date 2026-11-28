@@ -1,194 +1,175 @@
 import streamlit as st
-import pandas as pd
 from analysis import analyze_lab_values
 from medical_rules import LAB_RULES
 
 st.set_page_config(page_title="MediNova", page_icon="✚", layout="wide", initial_sidebar_state="collapsed")
 
-# ---- Visual identity: charcoal dashboard, lime accent, electric blue ----
+# Local CSS only: no remote fonts/assets, keeping initial load light.
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Cairo:wght@400;500;600;700;800&display=swap');
-:root { --ink:#111214; --panel:#1b1c1f; --panel2:#24262a; --muted:#a8abb2; --lime:#caff35; --blue:#3268f5; --paper:#eef0f5; }
-.stApp { background:var(--paper); color:var(--ink); font-family:'DM Sans','Cairo',sans-serif; }
-.block-container { max-width:1180px; padding:1.5rem 1.2rem 3rem; }
-header[data-testid="stHeader"] { background:transparent; }
-h1,h2,h3,p,label,span,div { font-family:'DM Sans','Cairo',sans-serif; }
-h1 {font-size:2rem!important;font-weight:800!important;letter-spacing:-.04em;color:#111!important}
-h2,h3 {font-weight:750!important;color:#151619!important}
-.brandbar {background:#111214;color:white;border-radius:22px;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;box-shadow:0 12px 30px #17191d18}
-.brandname {font-size:1.35rem;font-weight:800;letter-spacing:-.04em}
-.brandtag {font-size:.78rem;color:#a8abb2;margin-top:2px}
-.brandmark {background:var(--lime);color:#111;border-radius:12px;padding:8px 12px;font-weight:900;margin-right:10px}
-.eyebrow {font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:#737780;font-weight:800}
-.hero {background:#111214;color:#fff;border-radius:26px;padding:26px 28px;margin:12px 0 22px}
-.hero h2 {color:#fff!important;margin:5px 0 6px;font-size:1.65rem}
-.hero p {color:#b9bbc1;margin:0}
-.stepper {display:flex;gap:10px;margin:14px 0 24px}
-.step {flex:1;border-radius:14px;padding:11px 14px;background:#dfe2e9;color:#626670;font-weight:700;font-size:.88rem}
-.step.active {background:#111214;color:var(--lime)}
-.step.done {background:#dff6a5;color:#26320d}
-div[data-testid="stVerticalBlockBorderWrapper"] {border-radius:20px!important;border:1px solid #e1e3e9!important;background:#fff}
-div[data-testid="stForm"] {background:white;border:1px solid #e1e3e9;border-radius:22px;padding:20px}
-.stTextInput input,.stNumberInput input,.stSelectbox div[data-baseweb="select"],.stMultiSelect div[data-baseweb="select"] {border-radius:12px!important}
-.stButton>button,.stFormSubmitButton>button {border:0!important;border-radius:14px!important;min-height:46px;font-weight:800!important;background:#caff35!important;color:#111214!important;transition:all .16s ease;box-shadow:0 5px 14px #caff3538}
-.stButton>button:hover,.stFormSubmitButton>button:hover {transform:translateY(-2px);box-shadow:0 8px 18px #caff3555}
-.stRadio [role="radiogroup"] {gap:9px;flex-wrap:wrap}
-.stRadio [role="radio"] {background:white;border:1px solid #dfe2e8;border-radius:13px;padding:10px 15px}
-.stRadio [role="radio"][aria-checked="true"] {background:#111214;border-color:#111214;color:white}
-div[data-testid="stAlert"] {border-radius:16px}
-div[data-testid="stMetric"] {background:#1b1c1f;color:white;border-radius:18px;padding:15px;border:0}
-div[data-testid="stMetric"] label,div[data-testid="stMetric"] [data-testid="stMetricValue"] {color:white}
-.result-dark {background:#111214;color:white;border-radius:22px;padding:22px 24px;margin:10px 0 18px}
-.result-dark .small {color:#b9bbc1;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.result-dark .pattern {font-size:1.35rem;font-weight:800;color:#caff35;margin-top:8px}
-div[data-testid="stDataFrame"] {border-radius:15px;overflow:hidden}
-footer {visibility:hidden}
-@media(max-width:700px) {
- .block-container {padding:1rem .7rem 2rem}
- .hero {padding:20px;border-radius:20px}
- .hero h2 {font-size:1.35rem}
- .brandbar {padding:15px 16px}
- .step {font-size:.72rem;padding:9px 8px}
-}
+:root {--bg:#f4f7fb;--card:#ffffff;--ink:#17243a;--muted:#66758a;--line:#e3eaf2;--teal:#167c80;--blue:#3568d4;--lime:#d9f36a;}
+.stApp{background:var(--bg);color:var(--ink)}
+.block-container{max-width:1120px;padding:1.15rem 1rem 2.5rem}
+header[data-testid="stHeader"]{background:transparent}
+h1,h2,h3{color:var(--ink)!important;font-weight:800!important}
+.brand{background:linear-gradient(115deg,#fff,#edf5f8);border:1px solid var(--line);border-radius:22px;padding:18px 22px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 7px 22px #243b5310}
+.brand-name{font-size:1.45rem;font-weight:850;color:#17243a;letter-spacing:-.04em}
+.brand-sub{font-size:.72rem;color:#738197;letter-spacing:.12em;font-weight:700}
+.brand-icon{display:inline-flex;background:#d9f36a;color:#1b2b36;border-radius:12px;padding:8px 11px;margin-right:9px}
+.hero{background:linear-gradient(120deg,#e6f3f4,#edf2ff);border:1px solid #dce9ed;border-radius:22px;padding:22px 24px;margin:10px 0 18px}
+.eyebrow{color:#167c80;font-size:.72rem;letter-spacing:.12em;font-weight:850}
+.hero h2{margin:.3rem 0;color:#17243a!important}
+.hero p{color:#63758a;margin:0}
+.step{padding:11px 14px;border-radius:13px;background:#e8edf4;color:#66758a;font-weight:750;text-align:center;margin-bottom:16px}
+.step.active{background:#17243a;color:#d9f36a}
+.step.done{background:#e3f2d0;color:#31511a}
+div[data-testid="stForm"]{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+div[data-testid="stVerticalBlockBorderWrapper"]{background:white;border:1px solid var(--line);border-radius:18px}
+.stTextInput input,.stNumberInput input,.stSelectbox div[data-baseweb="select"],.stMultiSelect div[data-baseweb="select"]{border-radius:12px!important}
+.stButton>button,.stFormSubmitButton>button{border:0!important;border-radius:13px!important;min-height:45px;font-weight:800!important;background:#d9f36a!important;color:#203044!important;box-shadow:0 4px 12px #a9c64b25;transition:background .15s ease}
+.stButton>button:hover,.stFormSubmitButton>button:hover{background:#c8e85a!important}
+.stRadio [role="radiogroup"]{gap:8px;flex-wrap:wrap}
+.stRadio [role="radio"]{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 14px}
+.stRadio [role="radio"][aria-checked="true"]{background:#e5f2f1;border:1px solid #78b9b8;color:#125d60}
+div[data-testid="stAlert"]{border-radius:15px}
+.result-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px 22px;margin:8px 0 15px;box-shadow:0 5px 18px #243b5309}
+.result-label{font-size:.76rem;color:#6b7a90;font-weight:800;letter-spacing:.07em}
+.disease{font-size:1.35rem;font-weight:850;color:#17243a;margin:.4rem 0}
+.status{display:inline-block;border-radius:30px;padding:6px 12px;background:#e7f2e9;color:#28613a;font-weight:800;font-size:.83rem}
+.status.warn{background:#fff1d8;color:#88580b}
+.status.neutral{background:#e9eef6;color:#43546d}
+div[data-testid="stDataFrame"]{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+@media(max-width:700px){.block-container{padding:.8rem .65rem 2rem}.brand{padding:14px 16px}.hero{padding:18px}.disease{font-size:1.12rem}}
 </style>
 """, unsafe_allow_html=True)
 
 AR = {
-    "Blood Disorders":"أمراض الدم", "Diabetes":"السكري", "Kidney Disorders":"أمراض الكلى",
-    "Thyroid Disorders":"الغدة الدرقية", "Patient information":"بيانات المريض",
-    "Patient name":"اسم المريض", "Age":"العمر", "Sex":"النوع", "Male":"ذكر",
-    "Female":"أنثى", "Other / not specified":"آخر / غير محدد", "Symptoms":"الأعراض",
-    "Fatigue":"إرهاق", "Dizziness":"دوخة", "Increased thirst":"عطش زائد",
-    "Frequent urination":"كثرة التبول", "Swelling":"تورم", "Weight changes":"تغير الوزن",
-    "Headache":"صداع", "Weakness":"ضعف", "Palpitations":"خفقان",
-    "Manual entry":"إدخال البيانات يدويًا", "Try demo data":"تجربة بيانات تجريبية",
-    "Laboratory results":"نتائج التحاليل", "Analyze results":"تحليل النتائج",
-    "Results":"النتائج", "Possible pattern":"النمط المرضي المحتمل",
-    "Entered values":"القيم المدخلة", "Recommendations":"التوصيات",
-    "Input data":"إدخال البيانات", "Analysis report":"تقرير التحليل",
-    "Back to data":"العودة للبيانات", "Start new analysis":"تحليل جديد",
-    "Demo data loaded":"تم تحميل البيانات التجريبية. يمكنك تعديلها قبل التحليل.",
-    "Choose how to enter data":"اختر طريقة إدخال البيانات",
-    "Choose a specialty":"اختر التخصص",
-    "Educational demo only":"نسخة تعليمية تجريبية فقط",
+"Blood Disorders":"أمراض الدم","Diabetes":"السكري","Kidney Disorders":"أمراض الكلى","Thyroid Disorders":"الغدة الدرقية",
+"Patient information":"بيانات المريض","Patient name":"اسم المريض","Age":"العمر","Sex":"النوع","Male":"ذكر","Female":"أنثى","Other / not specified":"آخر / غير محدد",
+"Symptoms":"الأعراض","Fatigue":"إرهاق","Dizziness":"دوخة","Increased thirst":"عطش زائد","Frequent urination":"كثرة التبول","Swelling":"تورم","Weight changes":"تغير الوزن","Headache":"صداع","Weakness":"ضعف","Palpitations":"خفقان",
+"Manual entry":"إدخال يدوي","Try demo data":"تجربة بيانات تجريبية","Choose specialty":"اختر التخصص","Choose entry method":"اختر طريقة إدخال البيانات","Laboratory results":"نتائج التحاليل","Analyze results":"تحليل النتائج",
+"Input data":"إدخال البيانات","Results":"النتائج","Analysis report":"تقرير التحليل","Back to data":"رجوع للبيانات","New analysis":"تحليل جديد","Entered values":"القيم المدخلة","Recommendations":"التوصيات","Disease type":"نوع المرض المحتمل",
+"Possible iron-deficiency anemia":"احتمال نمط أنيميا نقص الحديد","Low hemoglobin (cause undetermined)":"انخفاض الهيموجلوبين (السبب غير محدد)","No anemia pattern detected in entered values":"لم تظهر مؤشرات أنيميا في القيم المدخلة",
+"Diabetes-range screening result":"نتائج ضمن نطاق فحص السكري","Prediabetes-range result":"نتائج ضمن نطاق ما قبل السكري","No diabetes-range result detected":"لم تظهر مؤشرات ضمن نطاق السكري",
+"Abnormal kidney-function screening values":"قيم وظائف الكلى غير طبيعية وتحتاج مراجعة","No kidney-function flag detected":"لم تظهر مؤشرات غير طبيعية لوظائف الكلى",
+"Possible hypothyroid pattern":"احتمال نمط قصور الغدة الدرقية","Possible hyperthyroid pattern":"احتمال نمط فرط نشاط الغدة الدرقية","No clear thyroid pattern detected":"لم يظهر نمط واضح لاضطراب الغدة الدرقية",
+"Insufficient data":"البيانات غير كافية","Not enough data":"بيانات غير كافية",
+"Results show a pattern that can be consistent with iron-deficiency anemia.":"النتائج تُظهر نمطًا قد يتوافق مع أنيميا نقص الحديد.",
+"Hemoglobin is below the demo interval; more tests and clinical assessment are needed.":"الهيموجلوبين أقل من النطاق التجريبي؛ يلزم استكمال الفحوصات والتقييم الطبي.",
+"The entered hemoglobin, ferritin and MCV do not show the demo pattern for iron-deficiency anemia.":"القيم المدخلة لا تُظهر نمط أنيميا نقص الحديد وفق القواعد التجريبية.",
+"One or more values meet a diabetes screening threshold; repeat/confirm testing and clinician review are required.":"قيمة أو أكثر وصلت لحدود فحص السكري؛ يلزم تأكيد التحليل ومراجعة الطبيب.",
+"Values fall in a higher-risk (prediabetes) screening range, not a confirmed diabetes diagnosis.":"القيم ضمن نطاق زيادة خطر السكري (ما قبل السكري)، وليست تشخيصًا مؤكدًا.",
+"The entered glucose screening value(s) do not meet the demo thresholds for diabetes or prediabetes.":"قيم السكر المدخلة لا تصل إلى الحدود التجريبية للسكري أو ما قبل السكري.",
+"At least one kidney-related value is outside the demo interval; a single test cannot diagnose chronic kidney disease.":"هناك قيمة غير طبيعية لوظائف الكلى؛ تحليل واحد لا يكفي لتشخيص مرض كلوي مزمن.",
+"The entered kidney-related value(s) do not show the demo abnormal pattern.":"القيم المدخلة لا تُظهر النمط غير الطبيعي وفق القواعد التجريبية.",
+"TSH and Free T4 show a pattern that may be associated with an underactive thyroid; clinical confirmation is needed.":"النتائج قد تتوافق مع قصور الغدة الدرقية، وتحتاج تأكيدًا طبيًا.",
+"TSH and Free T4 show a pattern that may be associated with an overactive thyroid; clinical confirmation is needed.":"النتائج قد تتوافق مع فرط نشاط الغدة الدرقية، وتحتاج تأكيدًا طبيًا.",
+"The entered TSH and Free T4 do not show the demo patterns for hypo- or hyperthyroidism.":"القيم لا تُظهر نمطًا تجريبيًا واضحًا لقصور أو فرط نشاط الغدة.",
+"needs_confirmation":"توجد مؤشرات وتحتاج تأكيدًا طبيًا","abnormal_finding":"نتيجة غير طبيعية تحتاج مراجعة","risk_range":"مؤشرات زيادة خطر","no_pattern":"لم تظهر مؤشرات وفق البيانات المدخلة","inconclusive":"غير حاسم — البيانات غير كافية",
 }
-def tr(s):
-    return AR.get(s, s) if st.session_state.get("language") == "العربية" else s
+EN_STATUS = {
+"needs_confirmation":"Positive screening indicators — confirmation needed",
+"abnormal_finding":"Abnormal finding — review needed",
+"risk_range":"Increased risk range",
+"no_pattern":"No indicators found in entered data",
+"inconclusive":"Inconclusive — insufficient data",
+}
+def tr(text):
+    if st.session_state.get("lang","العربية") == "العربية":
+        return AR.get(text,text)
+    return EN_STATUS.get(text,text)
 
-if "page" not in st.session_state: st.session_state.page = "input"
-if "report" not in st.session_state: st.session_state.report = None
-if "mode" not in st.session_state: st.session_state.mode = "Manual entry"
-if "specialty" not in st.session_state: st.session_state.specialty = list(LAB_RULES)[0]
+if "page" not in st.session_state: st.session_state.page="input"
+if "report" not in st.session_state: st.session_state.report=None
+if "lang" not in st.session_state: st.session_state.lang="العربية"
+if "mode" not in st.session_state: st.session_state.mode="Manual entry"
+if "specialty" not in st.session_state: st.session_state.specialty=list(LAB_RULES)[0]
 
-st.markdown("""
-<div class="brandbar">
- <div><span class="brandmark">✚</span><span class="brandname">MediNova</span>
- <div class="brandtag">SMART HEALTHCARE INSIGHTS</div></div>
- <div style="color:#caff35;font-weight:800;font-size:.8rem">PATIENT DASHBOARD</div>
-</div>
-""", unsafe_allow_html=True)
+st.markdown('<div class="brand"><div><span class="brand-icon">✚</span><span class="brand-name">MediNova</span><div class="brand-sub">SMART HEALTHCARE INSIGHTS</div></div><div style="color:#167c80;font-weight:800">HEALTH DASHBOARD</div></div>',unsafe_allow_html=True)
 
-lang_col, spacer_col = st.columns([1,4])
-with lang_col:
-    st.selectbox("Language / اللغة", ["English", "العربية"], key="language")
+# Compact, clear language switch (no external widget/dependency).
+l1,l2=st.columns([1,4])
+with l1:
+    st.radio("Language / اللغة",["العربية","English"],horizontal=True,key="lang",label_visibility="collapsed")
 
-step1, step2 = st.columns(2)
-with step1:
-    st.markdown(f'<div class="step {"active" if st.session_state.page=="input" else "done"}">01　{tr("Input data")}</div>', unsafe_allow_html=True)
-with step2:
-    st.markdown(f'<div class="step {"active" if st.session_state.page=="results" else ""}">02　{tr("Analysis report")}</div>', unsafe_allow_html=True)
+s1,s2=st.columns(2)
+with s1: st.markdown(f'<div class="step {"active" if st.session_state.page=="input" else "done"}">01　{tr("Input data")}</div>',unsafe_allow_html=True)
+with s2: st.markdown(f'<div class="step {"active" if st.session_state.page=="results" else ""}">02　{tr("Analysis report")}</div>',unsafe_allow_html=True)
 
-if st.session_state.page == "input":
-    st.markdown(f'<div class="hero"><div class="eyebrow" style="color:#caff35">MEDINOVA / HEALTH ANALYTICS</div><h2>{tr("Patient information")}</h2><p>Enter laboratory results or explore the platform using sample data.</p></div>', unsafe_allow_html=True)
-    st.markdown(f"**{tr('Choose a specialty')}**")
-    specialty_names = list(LAB_RULES.keys())
-    specialty = st.radio("Specialty / التخصص", specialty_names, index=specialty_names.index(st.session_state.specialty),
-                         format_func=tr, horizontal=True, label_visibility="collapsed", key="specialty_choice")
-    st.session_state.specialty = specialty
+if st.session_state.page=="input":
+    st.markdown(f'<div class="hero"><div class="eyebrow">MEDINOVA / HEALTH ANALYTICS</div><h2>{tr("Patient information")}</h2><p>{ "أدخل بيانات المريض أو جرّب بيانات تجريبية." if st.session_state.lang=="العربية" else "Enter patient information or try sample data."}</p></div>',unsafe_allow_html=True)
+    st.markdown(f"**{tr('Choose specialty')}**")
+    specialties=list(LAB_RULES)
+    specialty=st.radio("Specialty",specialties,index=specialties.index(st.session_state.specialty),horizontal=True,format_func=tr,label_visibility="collapsed",key="specialty_choice")
+    st.session_state.specialty=specialty
 
-    st.markdown(f"**{tr('Choose how to enter data')}**")
-    mode = st.radio("Entry mode", ["Manual entry", "Try demo data"], horizontal=True,
-                    format_func=tr, label_visibility="collapsed", key="entry_mode")
-    st.session_state.mode = mode
+    st.markdown(f"**{tr('Choose entry method')}**")
+    mode=st.radio("Entry method",["Manual entry","Try demo data"],horizontal=True,format_func=tr,label_visibility="collapsed",key="entry_mode")
+    st.session_state.mode=mode
 
-    demo_sets = {
-        "Blood Disorders": {"Hemoglobin":9.5,"MCV":70.0,"MCH":22.0,"Ferritin":8.0,"Serum Iron":30.0,"TIBC":420.0,"WBC":7500.0,"Platelets":300000.0},
-        "Diabetes": {"Fasting Glucose":145.0,"HbA1c":7.2,"Random Glucose":180.0},
-        "Kidney Disorders": {"Creatinine":1.8,"BUN":25.0,"eGFR":55.0},
-        "Thyroid Disorders": {"TSH":8.5,"Free T4":0.6,"Free T3":1.8},
-    }
-    demos = demo_sets.get(specialty, {})
-    if mode == "Try demo data":
-        st.info(tr("Demo data loaded"))
-        patient_default = {"Blood Disorders":"Ahmed Mohamed","Diabetes":"Mohamed Ali","Kidney Disorders":"Omar Hassan","Thyroid Disorders":"Sara Ahmed"}.get(specialty,"Demo Patient")
-        age_default = {"Blood Disorders":22,"Diabetes":45,"Kidney Disorders":50,"Thyroid Disorders":30}.get(specialty,30)
-    else:
-        patient_default = ""
-        age_default = 25
+    demo_sets={
+    "Blood Disorders":{"Hemoglobin":9.5,"MCV":70.0,"MCH":22.0,"Ferritin":8.0,"Serum Iron":30.0,"TIBC":420.0,"WBC":7500.0,"Platelets":300000.0},
+    "Diabetes":{"Fasting Glucose":145.0,"HbA1c":7.2,"Random Glucose":180.0},
+    "Kidney Disorders":{"Creatinine":1.8,"BUN":25.0,"eGFR":55.0},
+    "Thyroid Disorders":{"TSH":8.5,"Free T4":0.6,"Free T3":1.8}}
+    sample=demo_sets.get(specialty,{})
+    sample_names={"Blood Disorders":"Ahmed Mohamed","Diabetes":"Mohamed Ali","Kidney Disorders":"Omar Hassan","Thyroid Disorders":"Sara Ahmed"}
+    sample_ages={"Blood Disorders":22,"Diabetes":45,"Kidney Disorders":50,"Thyroid Disorders":30}
+    default_name=sample_names.get(specialty,"Demo Patient") if mode=="Try demo data" else ""
+    default_age=sample_ages.get(specialty,30) if mode=="Try demo data" else 25
+    if mode=="Try demo data":
+        st.info("بيانات افتراضية للاختبار فقط — يمكنك تعديلها." if st.session_state.lang=="العربية" else "Sample values for testing only — you can edit them.")
 
-    with st.form("patient_form", clear_on_submit=False):
+    with st.form("patient_form",clear_on_submit=False):
         st.subheader(tr("Patient information"))
-        c1,c2,c3 = st.columns([2,1,1])
-        name = c1.text_input(tr("Patient name"), value=patient_default)
-        age = c2.number_input(tr("Age"), min_value=0, max_value=120, value=age_default)
-        sex = c3.selectbox(tr("Sex"), ["Male","Female","Other / not specified"], format_func=tr)
-        symptoms_options = ["Fatigue","Dizziness","Increased thirst","Frequent urination","Swelling","Weight changes","Headache","Weakness","Palpitations"]
-        symptoms = st.multiselect(tr("Symptoms"), symptoms_options, format_func=tr,
-            default=(["Fatigue","Dizziness","Weakness"] if mode == "Try demo data" and specialty == "Blood Disorders" else
-                     ["Increased thirst","Frequent urination"] if mode == "Try demo data" and specialty == "Diabetes" else
-                     ["Swelling","Fatigue"] if mode == "Try demo data" and specialty == "Kidney Disorders" else
-                     ["Fatigue","Weight changes"] if mode == "Try demo data" and specialty == "Thyroid Disorders" else []))
+        c1,c2,c3=st.columns([2,1,1])
+        name=c1.text_input(tr("Patient name"),value=default_name)
+        age=c2.number_input(tr("Age"),min_value=0,max_value=120,value=default_age)
+        sex=c3.selectbox(tr("Sex"),["Male","Female","Other / not specified"],format_func=tr)
+        symptoms_options=["Fatigue","Dizziness","Increased thirst","Frequent urination","Swelling","Weight changes","Headache","Weakness","Palpitations"]
+        symptoms=c1.multiselect(tr("Symptoms"),symptoms_options,format_func=tr)
         st.subheader(tr("Laboratory results"))
-        values = {}
-        columns = st.columns(2)
+        vals={}
+        cols=st.columns(2)
         for i,(test,(low,high,unit)) in enumerate(LAB_RULES[specialty].items()):
-            default = demos.get(test) if mode == "Try demo data" else None
-            with columns[i % 2]:
-                values[test] = st.number_input(f"{test} ({unit})", min_value=0.0, value=default, step=0.1, key=f"v_{specialty}_{mode}_{test}")
-        submitted = st.form_submit_button(tr("Analyze results"), use_container_width=True)
-
-    if submitted:
+            with cols[i%2]:
+                vals[test]=st.number_input(f"{test} ({unit})",min_value=0.0,value=float(sample[test]) if mode=="Try demo data" and test in sample else None,step=0.1,key=f"lab_{specialty}_{mode}_{test}")
+        submit=st.form_submit_button(tr("Analyze results"),use_container_width=True)
+    if submit:
         if not name.strip():
-            st.error("Please enter the patient name / من فضلك أدخل اسم المريض")
-        elif not any(v is not None for v in values.values()):
-            st.error("Enter at least one lab result / أدخل نتيجة تحليل واحدة على الأقل")
+            st.error("من فضلك أدخل اسم المريض." if st.session_state.lang=="العربية" else "Please enter the patient name.")
+        elif not any(v is not None for v in vals.values()):
+            st.error("أدخل نتيجة تحليل واحدة على الأقل." if st.session_state.lang=="العربية" else "Enter at least one laboratory result.")
         else:
-            st.session_state.report = {
-                "name":name.strip(),"age":age,"sex":sex,"specialty":specialty,
-                "symptoms":symptoms,"values":values,
-                "analysis":analyze_lab_values(specialty,values,symptoms)
-            }
-            st.session_state.page = "results"
+            st.session_state.report={"name":name.strip(),"age":age,"sex":sex,"specialty":specialty,"symptoms":symptoms,"values":vals,"analysis":analyze_lab_values(specialty,vals,symptoms)}
+            st.session_state.page="results"
             st.rerun()
 
 else:
-    report = st.session_state.report
+    report=st.session_state.report
     if not report:
-        st.warning("No analysis report yet. Please enter patient data first.")
-        if st.button(tr("Back to data")):
-            st.session_state.page = "input"; st.rerun()
+        st.warning("لا توجد نتائج بعد." if st.session_state.lang=="العربية" else "No report yet.")
+        if st.button(tr("Back to data")): st.session_state.page="input";st.rerun()
     else:
-        a = report["analysis"]
-        st.markdown(f'<div class="hero"><div class="eyebrow" style="color:#caff35">MEDINOVA / REPORT</div><h2>{tr("Results")}</h2><p>{report["name"]}　•　{report["age"]} years　•　{tr(report["specialty"])}</p></div>', unsafe_allow_html=True)
-        st.markdown(f'<div class="result-dark"><div class="small">{tr("Possible pattern")}</div><div class="pattern">{a["possible_pattern"]}</div><div style="color:#a8abb2;margin-top:10px">Educational pattern matching — not a confirmed diagnosis.</div></div>', unsafe_allow_html=True)
-        m1,m2,m3 = st.columns(3)
-        m1.metric("Patient",report["name"])
-        m2.metric("Age",report["age"])
-        m3.metric("Out-of-range values",len(a["flagged_findings"]))
+        a=report["analysis"]
+        st.markdown(f'<div class="hero"><div class="eyebrow">MEDINOVA / REPORT</div><h2>{tr("Results")}</h2><p>{report["name"]}　•　{tr(report["specialty"])}　•　{report["age"]}</p></div>',unsafe_allow_html=True)
+        status=a["screening_status"]
+        status_label=tr(status)
+        css="warn" if status in ("needs_confirmation","abnormal_finding","risk_range") else "neutral" if status=="inconclusive" else ""
+        st.markdown(f'<div class="result-card"><div class="result-label">{tr("Disease type")}</div><div class="disease">{tr(a["disease_type"])}</div><span class="status {css}">{status_label}</span><p style="margin:13px 0 0;color:#53647a">{tr(a["possible_pattern"])}</p></div>',unsafe_allow_html=True)
+        if st.session_state.lang=="العربية":
+            st.warning("تنبيه: النتيجة فحص مبدئي تعليمي وليست حكمًا بأن المريض مصاب أو غير مصاب. تأكيد المرض يحتاج طبيبًا وفحوصات مناسبة.")
+        else:
+            st.warning("Important: this is an educational screening result, not a definitive yes/no diagnosis. A clinician and appropriate confirmatory tests are needed.")
         st.subheader(tr("Entered values"))
-        rows = [{"Test":x["test"],"Value":x["value"],"Unit":x["unit"],"Status":x["status"]} for x in a["findings"]]
-        st.dataframe(pd.DataFrame(rows),use_container_width=True,hide_index=True)
+        rows=[{"Test":x["test"],"Value":x["value"],"Unit":x["unit"],"Status":x["status"]} for x in a["findings"]]
+        st.dataframe(rows,use_container_width=True,hide_index=True)
         st.subheader(tr("Recommendations"))
         for rec in a["recommendations"]:
-            st.write("• " + rec)
-        st.warning("This is an educational demo, not a medical diagnosis. Lab reference ranges vary by laboratory and patient context. Consult a qualified healthcare professional.")
-        left,right = st.columns(2)
-        with left:
-            if st.button(tr("Back to data"),use_container_width=True):
-                st.session_state.page = "input"; st.rerun()
-        with right:
-            if st.button(tr("Start new analysis"),use_container_width=True):
-                st.session_state.report = None
-                st.session_state.page = "input"
-                st.rerun()
+            st.write("• "+rec)
+        b1,b2=st.columns(2)
+        with b1:
+            if st.button(tr("Back to data"),use_container_width=True): st.session_state.page="input";st.rerun()
+        with b2:
+            if st.button(tr("New analysis"),use_container_width=True):
+                st.session_state.report=None;st.session_state.page="input";st.rerun()
