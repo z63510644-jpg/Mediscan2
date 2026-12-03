@@ -52,7 +52,7 @@ SIMPLICITY_ORDER = [
 def clean_text(value):
     if pd.isna(value):
         return None
-    value = re.sub(r"\\s+", "", str(value)).lower()
+    value = re.sub(r"\s+", "", str(value)).lower()
     return None if value in {"", "?", "nan", "none"} else value
 
 
@@ -80,7 +80,7 @@ def load_dataset():
     X = X[FEATURES].copy()
 
     for column in NUMERIC_FEATURES:
-        X[column] = pd.to_numeric(X[column].replace(r"^\\s*\\?\\s*$", pd.NA, regex=True), errors="coerce")
+        X[column] = pd.to_numeric(X[column].replace(r"^\s*\?\s*$", pd.NA, regex=True), errors="coerce")
     for column in CATEGORICAL_FEATURES:
         X[column] = X[column].map(clean_text)
 
