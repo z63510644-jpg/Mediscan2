@@ -22,8 +22,8 @@ from sklearn.tree import DecisionTreeClassifier
 ROOT = Path(__file__).resolve().parent
 RAW_DIR, MODEL_DIR, RESULTS_DIR = ROOT / "data" / "raw", ROOT / "models", ROOT / "results"
 DATASET_ID, RANDOM_STATE = 336, 42
-NUMERIC_FEATURES = ["age", "bp", "sg", "al", "su", "bgr", "bu", "sc", "sod", "pot", "hemo", "pcv", "wc", "rc"]
-CATEGORICAL_FEATURES = ["rbc", "pc", "pcc", "ba", "htn", "dm", "cad", "appet", "pe", "ane"]
+NUMERIC_FEATURES = ["age", "bp", "bgr", "bu", "sc", "sod", "pot", "hemo", "pcv", "wc", "rc"]
+CATEGORICAL_FEATURES = ["sg", "al", "su", "rbc", "pc", "pcc", "ba", "htn", "dm", "cad", "appet", "pe", "ane"]
 
 
 def clean_text(value):
