@@ -47,4 +47,5 @@ def predict_ckd(values):
         "test_metrics": metadata.get("test_metrics", {}),
         "dataset_rows": metadata.get("dataset_rows"),
         "test_rows": metadata.get("test_rows"),
+        "feature_importance": metadata.get("feature_importance", []),
     }
