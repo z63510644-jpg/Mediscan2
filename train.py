@@ -143,6 +143,17 @@ def main():
         "cv": "5-fold stratified ROC-AUC on training split only",
     }
     (MODEL_DIR / "metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    readme_path = ROOT / "README.md"
+    if readme_path.exists():
+        readme = readme_path.read_text(encoding="utf-8")
+        metric_lines = "\\n".join(f"- **{key.replace('_', ' ').title()}:** {value:.4f}" for key, value in metrics.items())
+        generated = "<!-- TEST_METRICS_START -->\\n" + f"**Selected model:** {best_name}\\n\\n" + metric_lines + "\\n<!-- TEST_METRICS_END -->"
+        start, end = "<!-- TEST_METRICS_START -->", "<!-- TEST_METRICS_END -->"
+        if start in readme and end in readme:
+            before = readme.split(start)[0]
+            after = readme.split(end, 1)[1]
+            readme_path.write_text(before + generated + after, encoding="utf-8")
+
     print("\nSelected model:", best_name)
     for key, value in metrics.items():
         print(f"{key}: {value:.4f}")
