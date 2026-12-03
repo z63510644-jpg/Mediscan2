@@ -173,7 +173,7 @@ if st.session_state.page=="input":
     if submit:
         if not name.strip():
             st.error("من فضلك أدخل اسم المريض." if st.session_state.lang=="العربية" else "Please enter the patient name.")
-        elif not any(v is not None for v in vals.values()):
+        elif not any(v is not None for k, v in vals.items() if k != "age"):
             st.error("أدخل نتيجة تحليل واحدة على الأقل." if st.session_state.lang=="العربية" else "Enter at least one laboratory result.")
         else:
             if specialty == "Kidney Disorders":
@@ -217,22 +217,22 @@ else:
         else:
             a=report["analysis"]
             status=a["screening_status"]
-        status_label=tr(status)
-        css="warn" if status in ("needs_confirmation","abnormal_finding","risk_range") else "neutral" if status=="inconclusive" else ""
-        st.markdown(f'<div class="result-card"><div class="result-label">{tr("Disease type")}</div><div class="disease">{tr(a["disease_type"])}</div><span class="status {css}">{status_label}</span><p style="margin:13px 0 0;color:#53647a">{tr(a["possible_pattern"])}</p></div>',unsafe_allow_html=True)
+            status_label=tr(status)
+            css="warn" if status in ("needs_confirmation","abnormal_finding","risk_range") else "neutral" if status=="inconclusive" else ""
+            st.markdown(f'<div class="result-card"><div class="result-label">{tr("Disease type")}</div><div class="disease">{tr(a["disease_type"])}</div><span class="status {css}">{status_label}</span><p style="margin:13px 0 0;color:#53647a">{tr(a["possible_pattern"])}</p></div>',unsafe_allow_html=True)
             if st.session_state.lang=="العربية":
                 st.warning("تنبيه: النتيجة فحص مبدئي تعليمي وليست حكمًا بأن المريض مصاب أو غير مصاب. تأكيد المرض يحتاج طبيبًا وفحوصات مناسبة.")
             else:
                 st.warning("Important: this is an educational screening result, not a definitive yes/no diagnosis. A clinician and appropriate confirmatory tests are needed.")
-        st.subheader(tr("Entered values"))
-        rows=[{"Test":x["test"],"Value":x["value"],"Unit":x["unit"],"Status":x["status"]} for x in a["findings"]]
-        st.dataframe(rows,use_container_width=True,hide_index=True)
-        st.subheader(tr("Recommendations"))
-        for rec in a["recommendations"]:
-            st.write("• "+rec)
-        b1,b2=st.columns(2)
-        with b1:
-            if st.button(tr("Back to data"),use_container_width=True): st.session_state.page="input";st.rerun()
-        with b2:
-            if st.button(tr("New analysis"),use_container_width=True):
-                st.session_state.report=None;st.session_state.page="input";st.rerun()
+            st.subheader(tr("Entered values"))
+            rows=[{"Test":x["test"],"Value":x["value"],"Unit":x["unit"],"Status":x["status"]} for x in a["findings"]]
+            st.dataframe(rows,use_container_width=True,hide_index=True)
+            st.subheader(tr("Recommendations"))
+            for rec in a["recommendations"]:
+                st.write("• "+rec)
+            b1,b2=st.columns(2)
+            with b1:
+                if st.button(tr("Back to data"),use_container_width=True): st.session_state.page="input";st.rerun()
+            with b2:
+                if st.button(tr("New analysis"),use_container_width=True):
+                    st.session_state.report=None;st.session_state.page="input";st.rerun()
