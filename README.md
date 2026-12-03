@@ -50,7 +50,7 @@ The training script exports:
 - `results/feature_importance_transformed.csv`: importance for the encoded/transformed columns.
 - `results/feature_importance.png`: plot of the leading original features.
 
-For tree models, importance uses the estimator's native feature-importance values. For Logistic Regression, it uses mean absolute coefficients. These are model explanations, not proof of causation or clinical significance; correlated features and preprocessing can affect their interpretation.
+For tree models, importance uses the estimator's native feature-importance values. For Logistic Regression, it uses mean absolute coefficients. For KNN and non-linear SVM models, it falls back to permutation importance computed on the training split only. These are model explanations, not proof of causation or clinical significance; correlated features and preprocessing can affect their interpretation.
 
 ## Project structure
 
