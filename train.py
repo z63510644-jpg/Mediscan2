@@ -54,6 +54,9 @@ def load_dataset():
         X[col] = pd.to_numeric(X[col].replace(r"^\s*\?\s*$", pd.NA, regex=True), errors="coerce")
     for col in CATEGORICAL_FEATURES:
         X[col] = X[col].map(clean_text)
+    X["sg"] = pd.to_numeric(X["sg"], errors="coerce").map(lambda v: f"{v:.3f}" if pd.notna(v) else None)
+    for col in ("al", "su"):
+        X[col] = pd.to_numeric(X[col], errors="coerce").map(lambda v: str(int(v)) if pd.notna(v) else None)
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     pd.concat([X, y.rename("class")], axis=1).to_csv(RAW_DIR / "chronic_kidney_disease.csv", index=False)
     return X, y
