@@ -3,7 +3,7 @@ from analysis import analyze_lab_values
 from medical_rules import LAB_RULES
 from ml_model import predict_ckd
 
-st.set_page_config(page_title="MediNova", page_icon="✚", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="MediScan2", page_icon="✚", layout="wide", initial_sidebar_state="collapsed")
 
 # Local CSS only: no remote fonts/assets, keeping initial load light.
 st.markdown("""
@@ -86,7 +86,7 @@ if "lang" not in st.session_state: st.session_state.lang="العربية"
 if "mode" not in st.session_state: st.session_state.mode="Manual entry"
 if "specialty" not in st.session_state: st.session_state.specialty=list(LAB_RULES)[0]
 
-st.markdown('<div class="brand"><div><span class="brand-icon">✚</span><span class="brand-name">MediNova</span><div class="brand-sub">SMART HEALTHCARE INSIGHTS</div></div><div style="color:#167c80;font-weight:800">HEALTH DASHBOARD</div></div>',unsafe_allow_html=True)
+st.markdown('<div class="brand"><div><span class="brand-icon">✚</span><span class="brand-name">MediScan2</span><div class="brand-sub">EDUCATIONAL MEDICAL ML</div></div><div style="color:#167c80;font-weight:800">HEALTH DASHBOARD</div></div>',unsafe_allow_html=True)
 
 # Compact, clear language switch (no external widget/dependency).
 l1,l2=st.columns([1,4])
@@ -205,6 +205,10 @@ else:
             st.markdown("**Model prediction: CKD class**" if positive else "**Model prediction: Not-CKD class**")
             st.metric("Model-estimated CKD probability", f"{prediction['probability']:.1%}")
             st.caption(f"Selected model: {prediction['model_name']}")
+            if prediction.get("cv_auc") is not None and prediction.get("cv_recall") is not None:
+                st.caption(f"Training CV ROC-AUC: {prediction['cv_auc']:.3f} | Training CV Recall: {prediction['cv_recall']:.3f}")
+            if prediction.get("dataset_rows") is not None and prediction.get("test_rows") is not None:
+                st.caption(f"Dataset: {prediction['dataset_rows']} rows | Hold-out test: {prediction['test_rows']} rows")
             st.markdown('</div>', unsafe_allow_html=True)
             st.warning("تنبيه: هذه نتيجة نموذج تعليمي مبني على Dataset بحثية صغيرة، وليست تشخيصًا طبيًا أو بديلًا عن الطبيب. الاحتمال المعروض ليس احتمالًا سريريًا معايرًا.")
             st.subheader("Entered CKD features")
