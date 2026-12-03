@@ -1,3 +1,4 @@
+from pathlib import Path
 import streamlit as st
 from analysis import analyze_lab_values
 from medical_rules import LAB_RULES
@@ -209,6 +210,13 @@ else:
                 st.caption(f"Training CV ROC-AUC: {prediction['cv_auc']:.3f} | Training CV Recall: {prediction['cv_recall']:.3f}")
             if prediction.get("dataset_rows") is not None and prediction.get("test_rows") is not None:
                 st.caption(f"Dataset: {prediction['dataset_rows']} rows | Hold-out test: {prediction['test_rows']} rows")
+            importance_rows = prediction.get("feature_importance", [])
+            if importance_rows:
+                st.subheader("Top model features (educational explanation)")
+                st.dataframe(importance_rows[:10], use_container_width=True, hide_index=True)
+                importance_plot = Path("results/feature_importance.png")
+                if importance_plot.exists():
+                    st.image(str(importance_plot), caption="Feature importance from the selected model")
             st.markdown('</div>', unsafe_allow_html=True)
             st.warning("تنبيه: هذه نتيجة نموذج تعليمي مبني على Dataset بحثية صغيرة، وليست تشخيصًا طبيًا أو بديلًا عن الطبيب. الاحتمال المعروض ليس احتمالًا سريريًا معايرًا.")
             st.subheader("Entered CKD features")
