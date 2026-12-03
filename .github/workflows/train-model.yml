@@ -1,0 +1,73 @@
+name: Train and publish MediScan2 CKD model
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "train.py"
+      - "requirements.txt"
+      - "ml_model.py"
+      - "app.py"
+      - ".github/workflows/train-model.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  train:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Train and evaluate selected model
+        run: python train.py
+
+      - name: Verify generated outputs
+        run: |
+          test -s models/ckd_model.joblib
+          test -s models/metadata.json
+          test -s results/results.csv
+          test -s results/confusion_matrix.png
+          test -s results/roc_curve.png
+          test -s results/feature_importance.csv
+          test -s results/feature_importance.png
+
+      - name: Commit measured model and results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models/ results/ data/raw/chronic_kidney_disease.csv README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish trained MediScan2 model and measured results"
+            git push
+          else
+            echo "Generated outputs are already up to date."
+          fi
+
+      - name: Upload training outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mediscan2-training-outputs
+          path: |
+            models/
+            results/
+            data/raw/chronic_kidney_disease.csv
+          if-no-files-found: warn
