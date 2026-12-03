@@ -8,6 +8,7 @@ on:
       - "requirements.txt"
       - "ml_model.py"
       - "app.py"
+      - "README.md"
       - ".github/workflows/train-model.yml"
   workflow_dispatch:
 
