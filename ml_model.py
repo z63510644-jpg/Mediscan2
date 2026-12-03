@@ -1,6 +1,7 @@
 """Inference helpers for the educational CKD classifier."""
 from pathlib import Path
 import json
+
 import joblib
 import pandas as pd
 
@@ -14,8 +15,12 @@ FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 
 def load_model():
     if not MODEL_PATH.exists() or not METADATA_PATH.exists():
-        raise FileNotFoundError("CKD model not found. Run python train.py before starting the app.")
-    return joblib.load(MODEL_PATH), json.loads(METADATA_PATH.read_text(encoding="utf-8"))
+        raise FileNotFoundError(
+            "CKD model files are missing. Run 'python train.py' before starting the app."
+        )
+    model = joblib.load(MODEL_PATH)
+    metadata = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
+    return model, metadata
 
 
 def predict_ckd(values):
@@ -27,9 +32,19 @@ def predict_ckd(values):
     for name in CATEGORICAL_FEATURES:
         value = values.get(name)
         row[name] = None if value in (None, "", "Not provided") else str(value).strip().lower()
+
     frame = pd.DataFrame([row], columns=FEATURES)
+    prediction = int(model.predict(frame)[0])
+    probabilities = model.predict_proba(frame)[0]
+    positive_index = list(model.classes_).index(1)
+    cv_metrics = metadata.get("cv_metrics", {})
     return {
-        "prediction": int(model.predict(frame)[0]),
-        "probability": float(model.predict_proba(frame)[0][1]),
-        "model_name": metadata["model_name"],
+        "prediction": prediction,
+        "probability": float(probabilities[positive_index]),
+        "model_name": metadata.get("model_name", "Unknown"),
+        "cv_auc": cv_metrics.get("roc_auc", {}).get("mean"),
+        "cv_recall": cv_metrics.get("recall", {}).get("mean"),
+        "test_metrics": metadata.get("test_metrics", {}),
+        "dataset_rows": metadata.get("dataset_rows"),
+        "test_rows": metadata.get("test_rows"),
     }
