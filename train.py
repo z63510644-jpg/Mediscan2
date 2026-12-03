@@ -64,6 +64,8 @@ def load_dataset():
     X = dataset.data.features.copy()
     y_frame = dataset.data.targets.copy()
     X.columns = [str(column).strip().lower() for column in X.columns]
+    # UCI metadata currently exposes these two fields as wbcc/rbcc; older files use wc/rc.
+    X = X.rename(columns={"wbcc": "wc", "rbcc": "rc", "white_blood_cell_count": "wc", "red_blood_cell_count": "rc"})
     X = X.drop(columns=[column for column in X.columns if column in {"id", "unnamed: 0"}], errors="ignore")
     target_column = next(
         (column for column in y_frame.columns if str(column).strip().lower() in {"class", "classification"}),
