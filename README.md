@@ -1,48 +1,56 @@
-# MediScan2 — Medical Lab ML Demo
+# MediScan2 — Educational Medical Lab ML Project
 
-MediScan2 is an educational Streamlit project. The **Kidney Disorders** workflow uses a real machine-learning pipeline trained on a public Chronic Kidney Disease (CKD) dataset. The other specialty screens remain illustrative rule-based demonstrations.
+MediScan2 is a student demonstration project built with Streamlit and Python. The **Kidney Disorders** workflow uses a real scikit-learn machine-learning pipeline trained on the public UCI Chronic Kidney Disease dataset. The Blood, Diabetes, and Thyroid screens remain illustrative rule-based demonstrations; they are not trained ML models.
 
-> **Important:** This is a coursework/demo project, not a medical device. It must not be used to diagnose, rule out, or treat disease. Model outputs and probabilities are not clinical advice and should not guide healthcare decisions.
+> **Medical safety notice:** MediScan2 is an educational coursework project, not a medical device or diagnostic tool. It cannot diagnose, rule out, predict an individual's clinical outcome, or recommend treatment. Never use its output to make healthcare decisions. Only qualified healthcare professionals can interpret laboratory results in clinical context.
 
-## Dataset
+## Dataset and limitations
 
-- **Name:** Chronic Kidney Disease (CKD)
-- **Source:** UCI Machine Learning Repository
-- **Official dataset page:** https://archive.ics.uci.edu/dataset/336/chronic+kidney+disease
-- **Dataset ID:** 336
-- **Size:** 400 records, 24 input features and one target label
-- **Target classes:** `ckd` and `notckd`
-- **Missing values:** Yes; imputed inside the training pipeline
-- **License:** CC BY 4.0 (credit the dataset creators when redistributing)
+- **Dataset:** Chronic Kidney Disease (CKD), UCI Machine Learning Repository, dataset ID 336.
+- **Official source:** https://archive.ics.uci.edu/dataset/336/chronic+kidney+disease
+- **Dataset size:** 400 rows in the source dataset.
+- **Input columns:** 24 original attributes (the project uses the 24 predictor fields after excluding any identifier column, with 11 numeric and 13 categorical fields).
+- **Target:** CKD / not CKD.
+- **Missing values:** Present and imputed inside the scikit-learn pipeline.
+- **License:** CC BY 4.0; retain attribution when redistributing the dataset.
+
+**Important limitation:** This is a small and relatively easy/clean benchmark dataset compared with real-world clinical data. With an 80/20 stratified split, the test set contains only 80 rows. A small number of changed predictions can therefore move the reported metrics noticeably. Results may change with another split, random seed, dataset version, or software version. Perfect cross-validation scores, if observed, do not establish clinical validity or generalization to real patients.
 
 The training script downloads the dataset from UCI and saves a local copy to `data/raw/chronic_kidney_disease.csv`.
 
 ## Machine-learning workflow
 
 1. Download and clean the UCI dataset; normalize inconsistent text and missing-value markers.
-2. Split once into **80% training / 20% test**, using `stratify=y` and `random_state=42`.
-3. Keep all preprocessing inside a scikit-learn `Pipeline` / `ColumnTransformer`:
-   - Numeric features: median imputation, then `StandardScaler`.
-   - Categorical features: most-frequent imputation, then `OneHotEncoder(handle_unknown="ignore")`.
-4. Compare Logistic Regression, Random Forest, Extra Trees, Gradient Boosting, SVM, KNN, and Decision Tree using 5-fold stratified ROC-AUC cross-validation on the training split only.
-5. Select the best mean CV ROC-AUC model, fit it on the full training split, and evaluate the held-out test split once.
-6. Save the fitted pipeline, test metrics, comparison CSV, confusion matrix, and ROC curve.
+2. Split the data once into **80% training / 20% test**, using stratification and `random_state=42`.
+3. Keep preprocessing inside a scikit-learn `Pipeline` and `ColumnTransformer`:
+   - Numeric features: median imputation followed by `StandardScaler`.
+   - Categorical features: most-frequent imputation followed by `OneHotEncoder(handle_unknown="ignore")`.
+   - This keeps imputation, scaling, and encoding fitted within each CV fold and on training data only.
+4. Compare Logistic Regression, Random Forest, Extra Trees, Gradient Boosting, SVM, KNN, and Decision Tree using 5-fold stratified cross-validation on the training split only.
+5. For **every model**, record the mean and sample standard deviation across CV folds for Accuracy, Precision, Recall, F1, and ROC-AUC.
+6. Select a model using this declared rule:
+   - Highest mean CV ROC-AUC.
+   - If models are tied within a numerical tolerance of `1e-12`, choose the highest mean CV Recall among those tied models.
+   - If still tied, choose the simplest according to this fixed order: Logistic Regression, Decision Tree, K-Nearest Neighbors, Support Vector Machine, Gradient Boosting, Random Forest, Extra Trees.
+7. Fit the selected model on the full training split. Evaluate **only that selected model** on the held-out test set, exactly once. Test metrics are not used to compare or select models.
+8. Generate the confusion matrix, ROC curve, and feature-importance analysis for the selected model.
 
-Preprocessing is fitted separately inside each cross-validation fold and on the training split only; the test data is not used for model selection.
+## Results
 
-## Models and evaluation
-
-The selected estimator is determined by the training-only cross-validation results; it is not hard-coded. The selected model name and held-out test metrics are saved to `models/metadata.json` and `results/results.csv`.
-
-Metrics reported: Accuracy, Precision, Recall, F1-score, ROC-AUC, and Confusion Matrix.
-
-### Held-out test metrics
+The results below are populated by an actual successful run of `python train.py`. No metric is manually entered or estimated.
 
 <!-- TEST_METRICS_START -->
-Not generated yet. Run `python train.py` to populate this section with measured test results.
+Not generated yet. Run `python train.py` to populate this section with measured results.
 <!-- TEST_METRICS_END -->
 
-No accuracy value is claimed before the training script has been run. Results may vary with library versions and dataset revisions.
+## Feature importance
+
+The training script exports:
+- `results/feature_importance.csv`: importance aggregated back to the original laboratory features.
+- `results/feature_importance_transformed.csv`: importance for the encoded/transformed columns.
+- `results/feature_importance.png`: plot of the leading original features.
+
+For tree models, importance uses the estimator's native feature-importance values. For Logistic Regression, it uses mean absolute coefficients. These are model explanations, not proof of causation or clinical significance; correlated features and preprocessing can affect their interpretation.
 
 ## Project structure
 
@@ -54,15 +62,17 @@ MediScan2/
 ├── ml_model.py
 ├── train.py
 ├── requirements.txt
-├── data/
-│   └── raw/                 # downloaded CSV is created here
+├── data/raw/                         # downloaded UCI CSV
 ├── models/
-│   ├── ckd_model.joblib    # generated by train.py
-│   └── metadata.json       # generated by train.py
+│   ├── ckd_model.joblib              # generated by train.py
+│   └── metadata.json                 # CV + test metrics and selection details
 └── results/
-    ├── results.csv
+    ├── results.csv                  # CV mean/std for all models; test metrics for selected model only
     ├── confusion_matrix.png
-    └── roc_curve.png
+    ├── roc_curve.png
+    ├── feature_importance.csv
+    ├── feature_importance_transformed.csv
+    └── feature_importance.png
 ```
 
 ## Run locally
@@ -73,7 +83,7 @@ Python 3.10 or newer is recommended.
 python -m venv .venv
 
 # Windows
-.venv\Scripts\activate
+.venv\\Scripts\\activate
 
 # macOS / Linux
 source .venv/bin/activate
@@ -83,15 +93,16 @@ python train.py
 streamlit run app.py
 ```
 
-Run training before opening the app. The Kidney Disorders page loads the saved model from `models/ckd_model.joblib`; the app does not train the model at prediction time.
+Run training before starting the app. The Kidney Disorders page loads the saved model from `models/ckd_model.joblib`; the app does not train the model while a user is entering results.
 
-## Outputs
+## Output files
 
-- `data/raw/chronic_kidney_disease.csv` — local copy of the downloaded dataset.
+- `data/raw/chronic_kidney_disease.csv` — local copy of the source dataset.
 - `models/ckd_model.joblib` — selected fitted scikit-learn pipeline.
-- `models/metadata.json` — selected model and measured test metrics.
-- `results/results.csv` — cross-validation comparison plus held-out test metrics for the selected model.
-- `results/confusion_matrix.png` and `results/roc_curve.png` — evaluation plots.
+- `models/metadata.json` — selected model, CV selection details, measured test metrics, and feature importance.
+- `results/results.csv` — all models' CV mean/std metrics; test metrics are populated for the selected model only.
+- `results/confusion_matrix.png` and `results/roc_curve.png` — selected model's one-time test evaluation plots.
+- `results/feature_importance*.csv` and `results/feature_importance.png` — selected model's feature-importance outputs.
 
 ## Dataset citation
 
