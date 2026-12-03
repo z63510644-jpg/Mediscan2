@@ -1,6 +1,7 @@
 import streamlit as st
 from analysis import analyze_lab_values
 from medical_rules import LAB_RULES
+from ml_model import predict_ckd
 
 st.set_page_config(page_title="MediNova", page_icon="✚", layout="wide", initial_sidebar_state="collapsed")
 
@@ -131,9 +132,43 @@ if st.session_state.page=="input":
         st.subheader(tr("Laboratory results"))
         vals={}
         cols=st.columns(2)
-        for i,(test,(low,high,unit)) in enumerate(LAB_RULES[specialty].items()):
-            with cols[i%2]:
-                vals[test]=st.number_input(f"{test} ({unit})",min_value=0.0,value=float(sample[test]) if mode=="Try demo data" and test in sample else None,step=0.1,key=f"lab_{specialty}_{mode}_{test}")
+        if specialty == "Kidney Disorders":
+            st.caption("CKD model inputs — leave any unavailable result as Not provided.")
+            vals["age"] = float(age)
+            numeric_fields = [
+                ("bp", "Blood pressure", "mmHg"), ("sg", "Specific gravity", ""),
+                ("al", "Urine albumin", "0–5"), ("su", "Urine sugar", "0–5"),
+                ("bgr", "Random blood glucose", "mg/dL"), ("bu", "Blood urea", "mg/dL"),
+                ("sc", "Serum creatinine", "mg/dL"), ("sod", "Sodium", "mEq/L"),
+                ("pot", "Potassium", "mEq/L"), ("hemo", "Hemoglobin", "g/dL"),
+                ("pcv", "Packed cell volume", "%"), ("wc", "White blood cell count", "cells/cumm"),
+                ("rc", "Red blood cell count", "million/cmm"),
+            ]
+            for i, (key, label, unit) in enumerate(numeric_fields):
+                with cols[i % 2]:
+                    suffix = f" ({unit})" if unit else ""
+                    vals[key] = st.number_input(f"{label}{suffix}", min_value=0.0, value=None, step=0.1, key=f"ckd_{key}")
+            categorical_fields = [
+                ("rbc", "Red blood cells", ["normal", "abnormal"]),
+                ("pc", "Pus cells", ["normal", "abnormal"]),
+                ("pcc", "Pus cell clumps", ["present", "notpresent"]),
+                ("ba", "Bacteria", ["present", "notpresent"]),
+                ("htn", "Hypertension", ["yes", "no"]),
+                ("dm", "Diabetes mellitus", ["yes", "no"]),
+                ("cad", "Coronary artery disease", ["yes", "no"]),
+                ("appet", "Appetite", ["good", "poor"]),
+                ("pe", "Pedal edema", ["yes", "no"]),
+                ("ane", "Anemia", ["yes", "no"]),
+            ]
+            cat_cols = st.columns(2)
+            for i, (key, label, choices) in enumerate(categorical_fields):
+                with cat_cols[i % 2]:
+                    selected = st.selectbox(label, ["Not provided"] + choices, key=f"ckd_cat_{key}")
+                    vals[key] = None if selected == "Not provided" else selected
+        else:
+            for i,(test,(low,high,unit)) in enumerate(LAB_RULES[specialty].items()):
+                with cols[i%2]:
+                    vals[test]=st.number_input(f"{test} ({unit})",min_value=0.0,value=float(sample[test]) if mode=="Try demo data" and test in sample else None,step=0.1,key=f"lab_{specialty}_{mode}_{test}")
         submit=st.form_submit_button(tr("Analyze results"),use_container_width=True)
     if submit:
         if not name.strip():
@@ -141,7 +176,15 @@ if st.session_state.page=="input":
         elif not any(v is not None for v in vals.values()):
             st.error("أدخل نتيجة تحليل واحدة على الأقل." if st.session_state.lang=="العربية" else "Enter at least one laboratory result.")
         else:
-            st.session_state.report={"name":name.strip(),"age":age,"sex":sex,"specialty":specialty,"symptoms":symptoms,"values":vals,"analysis":analyze_lab_values(specialty,vals,symptoms)}
+            if specialty == "Kidney Disorders":
+                try:
+                    ml_result = predict_ckd(vals)
+                    st.session_state.report={"name":name.strip(),"age":age,"sex":sex,"specialty":specialty,"symptoms":symptoms,"values":vals,"ml_prediction":ml_result}
+                except FileNotFoundError as exc:
+                    st.error(str(exc))
+                    st.stop()
+            else:
+                st.session_state.report={"name":name.strip(),"age":age,"sex":sex,"specialty":specialty,"symptoms":symptoms,"values":vals,"analysis":analyze_lab_values(specialty,vals,symptoms)}
             st.session_state.page="results"
             st.rerun()
 
@@ -151,16 +194,36 @@ else:
         st.warning("لا توجد نتائج بعد." if st.session_state.lang=="العربية" else "No report yet.")
         if st.button(tr("Back to data")): st.session_state.page="input";st.rerun()
     else:
-        a=report["analysis"]
         st.markdown(f'<div class="hero"><div class="eyebrow">MEDINOVA / REPORT</div><h2>{tr("Results")}</h2><p>{report["name"]}　•　{tr(report["specialty"])}　•　{report["age"]}</p></div>',unsafe_allow_html=True)
-        status=a["screening_status"]
+        if report.get("ml_prediction"):
+            prediction = report["ml_prediction"]
+            positive = prediction["prediction"] == 1
+            st.markdown('<div class="result-card">', unsafe_allow_html=True)
+            st.markdown("**Machine Learning output**")
+            st.markdown("**Model prediction: CKD class**" if positive else "**Model prediction: Not-CKD class**")
+            st.metric("Model-estimated CKD probability", f"{prediction['probability']:.1%}")
+            st.caption(f"Selected model: {prediction['model_name']}")
+            st.markdown('</div>', unsafe_allow_html=True)
+            st.warning("تنبيه: هذه نتيجة نموذج تعليمي مبني على Dataset بحثية صغيرة، وليست تشخيصًا طبيًا أو بديلًا عن الطبيب. الاحتمال المعروض ليس احتمالًا سريريًا معايرًا.")
+            st.subheader("Entered CKD features")
+            st.json(report["values"])
+            st.info("Model output is for coursework and demonstration only. Do not use it to make healthcare decisions.")
+            b1,b2=st.columns(2)
+            with b1:
+                if st.button(tr("Back to data"),use_container_width=True): st.session_state.page="input";st.rerun()
+            with b2:
+                if st.button(tr("New analysis"),use_container_width=True):
+                    st.session_state.report=None;st.session_state.page="input";st.rerun()
+        else:
+            a=report["analysis"]
+            status=a["screening_status"]
         status_label=tr(status)
         css="warn" if status in ("needs_confirmation","abnormal_finding","risk_range") else "neutral" if status=="inconclusive" else ""
         st.markdown(f'<div class="result-card"><div class="result-label">{tr("Disease type")}</div><div class="disease">{tr(a["disease_type"])}</div><span class="status {css}">{status_label}</span><p style="margin:13px 0 0;color:#53647a">{tr(a["possible_pattern"])}</p></div>',unsafe_allow_html=True)
-        if st.session_state.lang=="العربية":
-            st.warning("تنبيه: النتيجة فحص مبدئي تعليمي وليست حكمًا بأن المريض مصاب أو غير مصاب. تأكيد المرض يحتاج طبيبًا وفحوصات مناسبة.")
-        else:
-            st.warning("Important: this is an educational screening result, not a definitive yes/no diagnosis. A clinician and appropriate confirmatory tests are needed.")
+            if st.session_state.lang=="العربية":
+                st.warning("تنبيه: النتيجة فحص مبدئي تعليمي وليست حكمًا بأن المريض مصاب أو غير مصاب. تأكيد المرض يحتاج طبيبًا وفحوصات مناسبة.")
+            else:
+                st.warning("Important: this is an educational screening result, not a definitive yes/no diagnosis. A clinician and appropriate confirmatory tests are needed.")
         st.subheader(tr("Entered values"))
         rows=[{"Test":x["test"],"Value":x["value"],"Unit":x["unit"],"Status":x["status"]} for x in a["findings"]]
         st.dataframe(rows,use_container_width=True,hide_index=True)
