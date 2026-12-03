@@ -7,8 +7,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = ROOT / "models" / "ckd_model.joblib"
 METADATA_PATH = ROOT / "models" / "metadata.json"
-NUMERIC_FEATURES = ["age", "bp", "sg", "al", "su", "bgr", "bu", "sc", "sod", "pot", "hemo", "pcv", "wc", "rc"]
-CATEGORICAL_FEATURES = ["rbc", "pc", "pcc", "ba", "htn", "dm", "cad", "appet", "pe", "ane"]
+NUMERIC_FEATURES = ["age", "bp", "bgr", "bu", "sc", "sod", "pot", "hemo", "pcv", "wc", "rc"]
+CATEGORICAL_FEATURES = ["sg", "al", "su", "rbc", "pc", "pcc", "ba", "htn", "dm", "cad", "appet", "pe", "ane"]
 FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 
 
