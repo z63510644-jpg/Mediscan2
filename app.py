@@ -136,8 +136,7 @@ if st.session_state.page=="input":
             st.caption("CKD model inputs — leave any unavailable result as Not provided.")
             vals["age"] = float(age)
             numeric_fields = [
-                ("bp", "Blood pressure", "mmHg"), ("sg", "Specific gravity", ""),
-                ("al", "Urine albumin", "0–5"), ("su", "Urine sugar", "0–5"),
+                ("bp", "Blood pressure", "mmHg"),
                 ("bgr", "Random blood glucose", "mg/dL"), ("bu", "Blood urea", "mg/dL"),
                 ("sc", "Serum creatinine", "mg/dL"), ("sod", "Sodium", "mEq/L"),
                 ("pot", "Potassium", "mEq/L"), ("hemo", "Hemoglobin", "g/dL"),
@@ -149,6 +148,9 @@ if st.session_state.page=="input":
                     suffix = f" ({unit})" if unit else ""
                     vals[key] = st.number_input(f"{label}{suffix}", min_value=0.0, value=None, step=0.1, key=f"ckd_{key}")
             categorical_fields = [
+                ("sg", "Specific gravity", ["1.005", "1.010", "1.015", "1.020", "1.025"]),
+                ("al", "Urine albumin", ["0", "1", "2", "3", "4", "5"]),
+                ("su", "Urine sugar", ["0", "1", "2", "3", "4", "5"]),
                 ("rbc", "Red blood cells", ["normal", "abnormal"]),
                 ("pc", "Pus cells", ["normal", "abnormal"]),
                 ("pcc", "Pus cell clumps", ["present", "notpresent"]),
