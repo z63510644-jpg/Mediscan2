@@ -40,7 +40,15 @@ The training script downloads the dataset from UCI and saves a local copy to `da
 The results below are populated by an actual successful run of `python train.py`. No metric is manually entered or estimated.
 
 <!-- TEST_METRICS_START -->
-Not generated yet. Run `python train.py` to populate this section with measured results.
+- **Selected model:** Support Vector Machine
+- **CV ROC-AUC:** 1.0000 ± 0.0000
+- **CV Recall:** 1.0000 ± 0.0000
+- **Test rows:** 80 (single evaluation of the selected model)
+- **Test Accuracy:** 1.0000
+- **Test Precision:** 1.0000
+- **Test Recall:** 1.0000
+- **Test F1:** 1.0000
+- **Test Roc Auc:** 1.0000
 <!-- TEST_METRICS_END -->
 
 ## Feature importance

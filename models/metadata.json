@@ -1,0 +1,223 @@
+{
+  "model_name": "Support Vector Machine",
+  "target_mapping": {
+    "notckd": 0,
+    "ckd": 1
+  },
+  "features": [
+    "age",
+    "bp",
+    "bgr",
+    "bu",
+    "sc",
+    "sod",
+    "pot",
+    "hemo",
+    "pcv",
+    "wc",
+    "rc",
+    "sg",
+    "al",
+    "su",
+    "rbc",
+    "pc",
+    "pcc",
+    "ba",
+    "htn",
+    "dm",
+    "cad",
+    "appet",
+    "pe",
+    "ane"
+  ],
+  "numeric_features": [
+    "age",
+    "bp",
+    "bgr",
+    "bu",
+    "sc",
+    "sod",
+    "pot",
+    "hemo",
+    "pcv",
+    "wc",
+    "rc"
+  ],
+  "categorical_features": [
+    "sg",
+    "al",
+    "su",
+    "rbc",
+    "pc",
+    "pcc",
+    "ba",
+    "htn",
+    "dm",
+    "cad",
+    "appet",
+    "pe",
+    "ane"
+  ],
+  "cv_metrics": {
+    "accuracy": {
+      "mean": 1.0,
+      "std": 0.0
+    },
+    "precision": {
+      "mean": 1.0,
+      "std": 0.0
+    },
+    "recall": {
+      "mean": 1.0,
+      "std": 0.0
+    },
+    "f1": {
+      "mean": 1.0,
+      "std": 0.0
+    },
+    "roc_auc": {
+      "mean": 1.0,
+      "std": 0.0
+    }
+  },
+  "test_metrics": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "roc_auc": 1.0
+  },
+  "selection_rule": {
+    "top_cv_auc": 1.0,
+    "top_cv_recall_among_auc_ties": 1.0,
+    "auc_tied_models": [
+      "Logistic Regression",
+      "Random Forest",
+      "Extra Trees",
+      "Gradient Boosting",
+      "Support Vector Machine"
+    ],
+    "recall_tied_models": [
+      "Random Forest",
+      "Extra Trees",
+      "Support Vector Machine"
+    ],
+    "simplicity_order": [
+      "Logistic Regression",
+      "Decision Tree",
+      "K-Nearest Neighbors",
+      "Support Vector Machine",
+      "Gradient Boosting",
+      "Random Forest",
+      "Extra Trees"
+    ],
+    "tie_tolerance": 1e-12
+  },
+  "feature_importance_method": "permutation_importance_training_split",
+  "feature_importance": [
+    {
+      "feature": "rbc",
+      "importance": 0.0016249999999999765
+    },
+    {
+      "feature": "hemo",
+      "importance": 0.0007916666666667016
+    },
+    {
+      "feature": "bgr",
+      "importance": 0.0003791666666666638
+    },
+    {
+      "feature": "sc",
+      "importance": 0.0003458333333333341
+    },
+    {
+      "feature": "pcv",
+      "importance": 0.000316666666666654
+    },
+    {
+      "feature": "sod",
+      "importance": 0.000158333333333327
+    },
+    {
+      "feature": "wc",
+      "importance": 7.083333333330888e-05
+    },
+    {
+      "feature": "rc",
+      "importance": 2.083333333332549e-05
+    },
+    {
+      "feature": "bp",
+      "importance": 8.333333333321313e-06
+    },
+    {
+      "feature": "bu",
+      "importance": 8.333333333321313e-06
+    },
+    {
+      "feature": "ba",
+      "importance": 0.0
+    },
+    {
+      "feature": "appet",
+      "importance": 0.0
+    },
+    {
+      "feature": "age",
+      "importance": 0.0
+    },
+    {
+      "feature": "al",
+      "importance": 0.0
+    },
+    {
+      "feature": "ane",
+      "importance": 0.0
+    },
+    {
+      "feature": "dm",
+      "importance": 0.0
+    },
+    {
+      "feature": "pe",
+      "importance": 0.0
+    },
+    {
+      "feature": "pcc",
+      "importance": 0.0
+    },
+    {
+      "feature": "pc",
+      "importance": 0.0
+    },
+    {
+      "feature": "htn",
+      "importance": 0.0
+    },
+    {
+      "feature": "cad",
+      "importance": 0.0
+    },
+    {
+      "feature": "pot",
+      "importance": 0.0
+    },
+    {
+      "feature": "sg",
+      "importance": 0.0
+    },
+    {
+      "feature": "su",
+      "importance": 0.0
+    }
+  ],
+  "dataset": "UCI Chronic Kidney Disease (id=336)",
+  "dataset_rows": 400,
+  "train_rows": 320,
+  "test_rows": 80,
+  "test_size": 0.2,
+  "random_state": 42,
+  "cv": "5-fold stratified CV on training split only",
+  "test_evaluations": 1
+}
