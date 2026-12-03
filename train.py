@@ -21,6 +21,7 @@ from sklearn.metrics import (
     precision_score, recall_score, roc_auc_score, roc_curve,
 )
 from sklearn.model_selection import StratifiedKFold, cross_validate, train_test_split
+from sklearn.inspection import permutation_importance
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
@@ -138,7 +139,7 @@ def choose_model(cv_table):
     }
 
 
-def create_feature_importance(fitted_pipeline, selected_name):
+def create_feature_importance(fitted_pipeline, selected_name, X_train, y_train):
     """Create transformed-feature and original-lab-feature importance outputs."""
     preprocessor = fitted_pipeline.named_steps["preprocessing"]
     estimator = fitted_pipeline.named_steps["classifier"]
@@ -146,16 +147,26 @@ def create_feature_importance(fitted_pipeline, selected_name):
 
     if hasattr(estimator, "feature_importances_"):
         raw_importance = np.asarray(estimator.feature_importances_, dtype=float)
+        feature_labels = transformed_names
         method = "tree_feature_importances"
     elif hasattr(estimator, "coef_"):
         coefficients = np.asarray(estimator.coef_, dtype=float)
         raw_importance = np.mean(np.abs(coefficients), axis=0) if coefficients.ndim > 1 else np.abs(coefficients)
+        feature_labels = transformed_names
         method = "mean_absolute_coefficient"
     else:
-        raise TypeError(f"Selected model {selected_name} does not expose native feature importance.")
+        # KNN and non-linear SVC have no native coefficients; use training-only permutation importance.
+        permutation = permutation_importance(
+            fitted_pipeline, X_train, y_train, scoring="roc_auc",
+            n_repeats=10, random_state=RANDOM_STATE, n_jobs=-1,
+        )
+        raw_importance = np.maximum(permutation.importances_mean, 0.0)
+        feature_labels = FEATURES
+        transformed_names = FEATURES
+        method = "permutation_importance_training_split"
 
     transformed = pd.DataFrame({
-        "transformed_feature": transformed_names,
+        "transformed_feature": feature_labels,
         "importance": raw_importance,
     }).sort_values("importance", ascending=False)
 
@@ -293,7 +304,7 @@ def main():
     fig.savefig(RESULTS_DIR / "roc_curve.png", dpi=180)
     plt.close(fig)
 
-    importance_method, feature_importance = create_feature_importance(best_model, best_name)
+    importance_method, feature_importance = create_feature_importance(best_model, best_name, X_train, y_train)
     joblib.dump(best_model, MODEL_DIR / "ckd_model.joblib")
     metadata = {
         "model_name": best_name,
