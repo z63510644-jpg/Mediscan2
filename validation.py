@@ -1,61 +1,52 @@
-"""
-MediNova - Input validation helpers
-Validation for an educational demo, not clinical decision-making.
-"""
-
+"""Validation helpers for MediScan2 educational lab inputs."""
 from typing import Any, Dict, List, Tuple
+import math
 
+CKD_NUMERIC_LIMITS = {
+    "age": (1, 120, "Age"), "bp": (40, 250, "Blood pressure"),
+    "sc": (0.1, 30, "Serum creatinine"), "hemo": (3, 20, "Hemoglobin"),
+    "sod": (100, 170, "Sodium"), "pot": (1.5, 9, "Potassium"),
+}
 
 def validate_patient_data(data: Dict[str, Any]) -> Tuple[bool, List[str]]:
-    """Validate basic patient fields. Returns (is_valid, errors)."""
     errors: List[str] = []
-
-    name = str(data.get("patient_name", "")).strip()
-    if not name:
+    if not str(data.get("patient_name", "")).strip():
         errors.append("Patient name is required.")
-
     age = data.get("age")
     if age is not None and age != "":
         try:
-            age_value = int(age)
-            if age_value < 0 or age_value > 120:
-                errors.append("Age must be between 0 and 120.")
+            x = float(age)
+            if not math.isfinite(x) or not 1 <= x <= 120:
+                errors.append("Age must be between 1 and 120.")
         except (TypeError, ValueError):
-            errors.append("Age must be a whole number.")
-
+            errors.append("Age must be a valid number.")
     if not str(data.get("specialty", "")).strip():
         errors.append("Please select a specialty.")
-
-    return (len(errors) == 0, errors)
-
+    return not errors, errors
 
 def validate_lab_values(lab_values: Dict[str, Any]) -> Tuple[bool, List[str]]:
-    """Ensure entered lab values are numeric and finite, with basic bounds."""
     errors: List[str] = []
-
-    for test_name, raw_value in lab_values.items():
-        if raw_value is None or raw_value == "":
+    for field, raw in lab_values.items():
+        if raw is None or raw == "":
             continue
-
         try:
-            value = float(raw_value)
+            value = float(raw)
         except (TypeError, ValueError):
-            errors.append(f"{test_name}: value must be numeric.")
+            errors.append(f"{field}: enter a numeric value.")
             continue
-
-        # Basic sanity limits to catch typos in demo inputs.
-        if value < 0 or value > 1_000_000:
-            errors.append(f"{test_name}: value is outside the accepted input range.")
-        if value != value or value in (float("inf"), float("-inf")):
-            errors.append(f"{test_name}: value must be a finite number.")
-
-    return (len(errors) == 0, errors)
-
+        if not math.isfinite(value):
+            errors.append(f"{field}: value must be finite.")
+            continue
+        if field in CKD_NUMERIC_LIMITS:
+            low, high, label = CKD_NUMERIC_LIMITS[field]
+            if not low <= value <= high:
+                errors.append(f"{label} must be between {low} and {high}.")
+        elif value < 0 or value > 1_000_000:
+            errors.append(f"{field}: value is outside the accepted input range.")
+    return not errors, errors
 
 def validate_analysis_data(data: Dict[str, Any]) -> Tuple[bool, List[str]]:
-    """Validate patient fields and lab values together."""
-    is_patient_valid, patient_errors = validate_patient_data(data)
-    is_labs_valid, lab_errors = validate_lab_values(data.get("lab_values", {}))
-
+    ok_patient, patient_errors = validate_patient_data(data)
+    ok_labs, lab_errors = validate_lab_values(data.get("lab_values", {}))
     errors = patient_errors + lab_errors
-    return (is_patient_valid and is_labs_valid, errors)
+    return ok_patient and ok_labs, errors

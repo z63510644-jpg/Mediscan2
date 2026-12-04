@@ -24,6 +24,11 @@ def load_model():
 
 
 def predict_ckd(values):
+    # The 24 original predictors must be sufficiently complete before inference.
+    missing_count = sum(values.get(name) in (None, "") for name in FEATURES)
+    if missing_count > 3:
+        return {"insufficient_data": True, "missing_count": int(missing_count),
+                "required_fields": len(FEATURES)}
     model, metadata = load_model()
     row = {}
     for name in NUMERIC_FEATURES:
@@ -39,6 +44,9 @@ def predict_ckd(values):
     positive_index = list(model.classes_).index(1)
     cv_metrics = metadata.get("cv_metrics", {})
     return {
+        "insufficient_data": False,
+        "missing_count": int(missing_count),
+        "required_fields": len(FEATURES),
         "prediction": prediction,
         "probability": float(probabilities[positive_index]),
         "model_name": metadata.get("model_name", "Unknown"),

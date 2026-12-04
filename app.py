@@ -3,6 +3,8 @@ import streamlit as st
 from analysis import analyze_lab_values
 from medical_rules import LAB_RULES
 from ml_model import predict_ckd
+from validation import validate_lab_values
+import pandas as pd
 
 st.set_page_config(page_title="MediScan2", page_icon="✚", layout="wide", initial_sidebar_state="collapsed")
 
@@ -56,6 +58,30 @@ AR = {
 "Abnormal kidney-function screening values":"قيم وظائف الكلى غير طبيعية وتحتاج مراجعة","No kidney-function flag detected":"لم تظهر مؤشرات غير طبيعية لوظائف الكلى",
 "Possible hypothyroid pattern":"احتمال نمط قصور الغدة الدرقية","Possible hyperthyroid pattern":"احتمال نمط فرط نشاط الغدة الدرقية","No clear thyroid pattern detected":"لم يظهر نمط واضح لاضطراب الغدة الدرقية",
 "Insufficient data":"البيانات غير كافية","Not enough data":"بيانات غير كافية",
+"Kidney model inputs — leave any unavailable result as Not provided.":"مدخلات نموذج الكلى — اترك أي تحليل غير متاح على «غير مقدم».",
+"Blood pressure":"ضغط الدم","Random blood glucose":"سكر الدم العشوائي","Blood urea":"يوريا الدم","Serum creatinine":"كرياتينين الدم",
+"Sodium":"الصوديوم","Potassium":"البوتاسيوم","Hemoglobin":"الهيموجلوبين","Packed cell volume":"حجم الخلايا المرصوصة",
+"White blood cell count":"عدد كرات الدم البيضاء","Red blood cell count":"عدد كرات الدم الحمراء",
+"Specific gravity":"الكثافة النوعية","Urine albumin":"زلال البول","Urine sugar":"سكر البول",
+"Red blood cells":"كرات الدم الحمراء","Pus cells":"خلايا الصديد","Pus cell clumps":"تجمعات خلايا الصديد","Bacteria":"بكتيريا",
+"Hypertension":"ارتفاع ضغط الدم","Diabetes mellitus":"داء السكري","Coronary artery disease":"مرض الشريان التاجي",
+"Appetite":"الشهية","Pedal edema":"تورم القدمين","Anemia":"أنيميا","Not provided":"غير مقدم",
+"normal":"طبيعي","abnormal":"غير طبيعي","present":"موجود","notpresent":"غير موجود","yes":"نعم","no":"لا","good":"جيدة","poor":"ضعيفة",
+"Choose demo record":"اختر سجلًا تجريبيًا","Healthy — UCI dataset":"سليم — من بيانات UCI","CKD — UCI dataset":"CKD — من بيانات UCI",
+"Try demo data":"جرّب البيانات التجريبية","Model output":"نتيجة النموذج",
+"Model prediction: CKD class":"تنبؤ النموذج: فئة CKD","Model prediction: Not-CKD class":"تنبؤ النموذج: فئة غير CKD",
+"Model-estimated CKD probability":"احتمال CKD وفق النموذج","Selected model":"النموذج المختار",
+"Training CV ROC-AUC":"ROC-AUC للتحقق التدريبي","Training CV Recall":"Recall للتحقق التدريبي",
+"Top model features (educational explanation)":"أهم خصائص النموذج (للتوضيح التعليمي)",
+"Entered CKD features":"مدخلات نموذج الكلى","Field":"الحقل","Value":"القيمة","Input status":"حالة الإدخال","Provided":"تم الإدخال",
+"Insufficient data — prediction was not run.":"بيانات غير كافية — لم يتم تشغيل التنبؤ.",
+"Provide at least 21 of the 24 CKD fields (no more than 3 may be missing).":"أدخل 21 حقلًا على الأقل من أصل 24 (لا يُسمح بأكثر من 3 حقول ناقصة).",
+"Age must be between 1 and 120.":"يجب أن يكون العمر بين 1 و120 سنة.",
+"Blood pressure must be between 40 and 250.":"يجب أن يكون ضغط الدم بين 40 و250.",
+"Serum creatinine must be between 0.1 and 30.":"يجب أن يكون الكرياتينين بين 0.1 و30.",
+"Hemoglobin must be between 3 and 20.":"يجب أن يكون الهيموجلوبين بين 3 و20.",
+"Sodium must be between 100 and 170.":"يجب أن يكون الصوديوم بين 100 و170.",
+"Potassium must be between 1.5 and 9.":"يجب أن يكون البوتاسيوم بين 1.5 و9.",
 "Results show a pattern that can be consistent with iron-deficiency anemia.":"النتائج تُظهر نمطًا قد يتوافق مع أنيميا نقص الحديد.",
 "Hemoglobin is below the demo interval; more tests and clinical assessment are needed.":"الهيموجلوبين أقل من النطاق التجريبي؛ يلزم استكمال الفحوصات والتقييم الطبي.",
 "The entered hemoglobin, ferritin and MCV do not show the demo pattern for iron-deficiency anemia.":"القيم المدخلة لا تُظهر نمط أنيميا نقص الحديد وفق القواعد التجريبية.",
@@ -122,11 +148,39 @@ if st.session_state.page=="input":
     if mode=="Try demo data":
         st.info("بيانات افتراضية للاختبار فقط — يمكنك تعديلها." if st.session_state.lang=="العربية" else "Sample values for testing only — you can edit them.")
 
+    # These two records are copied from the project's UCI CKD source CSV.
+    kidney_demos = {
+        "Healthy — UCI dataset": {
+            "age":40,"bp":80,"bgr":140,"bu":10,"sc":1.2,"sod":135,"pot":5.0,"hemo":15.0,
+            "pcv":48,"wc":10400,"rc":4.5,"sg":"1.025","al":"0","su":"0","rbc":"normal",
+            "pc":"normal","pcc":"notpresent","ba":"notpresent","htn":"no","dm":"no","cad":"no",
+            "appet":"good","pe":"no","ane":"no"
+        },
+        "CKD — UCI dataset": {
+            "age":60,"bp":90,"bgr":74,"bu":25,"sc":1.1,"sod":142,"pot":3.2,"hemo":12.2,
+            "pcv":39,"wc":7800,"rc":4.4,"sg":"1.015","al":"3","su":"0","rbc":"Not provided",
+            "pc":"Not provided","pcc":"Not provided","ba":"notpresent","htn":"yes","dm":"yes",
+            "cad":"no","appet":"good","pe":"yes","ane":"no"
+        }
+    }
+    if specialty == "Kidney Disorders":
+        demo_choice = st.selectbox(tr("Choose demo record"),
+            ["Healthy — UCI dataset","CKD — UCI dataset"],format_func=tr,key="kidney_demo_choice")
+        if st.button(tr("Try demo data"),key="load_kidney_demo",use_container_width=True):
+            chosen = kidney_demos[demo_choice]
+            st.session_state["patient_name"] = "UCI healthy sample" if demo_choice.startswith("Healthy") else "UCI CKD sample"
+            st.session_state["patient_age"] = chosen["age"]
+            for field in ("bp","bgr","bu","sc","sod","pot","hemo","pcv","wc","rc"):
+                st.session_state[f"ckd_{field}"] = float(chosen[field])
+            for field in ("sg","al","su","rbc","pc","pcc","ba","htn","dm","cad","appet","pe","ane"):
+                st.session_state[f"ckd_cat_{field}"] = chosen[field]
+            st.rerun()
+
     with st.form("patient_form",clear_on_submit=False):
         st.subheader(tr("Patient information"))
         c1,c2,c3=st.columns([2,1,1])
-        name=c1.text_input(tr("Patient name"),value=default_name)
-        age=c2.number_input(tr("Age"),min_value=0,max_value=120,value=default_age)
+        name=c1.text_input(tr("Patient name"),value=default_name,key="patient_name")
+        age=c2.number_input(tr("Age"),min_value=1,max_value=120,value=default_age,key="patient_age")
         sex=c3.selectbox(tr("Sex"),["Male","Female","Other / not specified"],format_func=tr)
         symptoms_options=["Fatigue","Dizziness","Increased thirst","Frequent urination","Swelling","Weight changes","Headache","Weakness","Palpitations"]
         symptoms=c1.multiselect(tr("Symptoms"),symptoms_options,format_func=tr)
@@ -134,7 +188,7 @@ if st.session_state.page=="input":
         vals={}
         cols=st.columns(2)
         if specialty == "Kidney Disorders":
-            st.caption("CKD model inputs — leave any unavailable result as Not provided.")
+            st.caption(tr("Kidney model inputs — leave any unavailable result as Not provided."))
             vals["age"] = float(age)
             numeric_fields = [
                 ("bp", "Blood pressure", "mmHg"),
@@ -147,7 +201,10 @@ if st.session_state.page=="input":
             for i, (key, label, unit) in enumerate(numeric_fields):
                 with cols[i % 2]:
                     suffix = f" ({unit})" if unit else ""
-                    vals[key] = st.number_input(f"{label}{suffix}", min_value=0.0, value=None, step=0.1, key=f"ckd_{key}")
+                    limits = {"bp":(40.0,250.0),"sc":(0.1,30.0),"hemo":(3.0,20.0),"sod":(100.0,170.0),"pot":(1.5,9.0)}
+                    low, high = limits.get(key,(0.0,1_000_000.0))
+                    vals[key] = st.number_input(tr(label)+suffix,min_value=low,max_value=high,
+                        value=None,step=0.1,key=f"ckd_{key}")
             categorical_fields = [
                 ("sg", "Specific gravity", ["1.005", "1.010", "1.015", "1.020", "1.025"]),
                 ("al", "Urine albumin", ["0", "1", "2", "3", "4", "5"]),
@@ -166,7 +223,8 @@ if st.session_state.page=="input":
             cat_cols = st.columns(2)
             for i, (key, label, choices) in enumerate(categorical_fields):
                 with cat_cols[i % 2]:
-                    selected = st.selectbox(label, ["Not provided"] + choices, key=f"ckd_cat_{key}")
+                    selected = st.selectbox(tr(label), ["Not provided"] + choices,
+                        format_func=tr,key=f"ckd_cat_{key}")
                     vals[key] = None if selected == "Not provided" else selected
         else:
             for i,(test,(low,high,unit)) in enumerate(LAB_RULES[specialty].items()):
@@ -180,12 +238,30 @@ if st.session_state.page=="input":
             st.error("أدخل نتيجة تحليل واحدة على الأقل." if st.session_state.lang=="العربية" else "Enter at least one laboratory result.")
         else:
             if specialty == "Kidney Disorders":
-                try:
-                    ml_result = predict_ckd(vals)
-                    st.session_state.report={"name":name.strip(),"age":age,"sex":sex,"specialty":specialty,"symptoms":symptoms,"values":vals,"ml_prediction":ml_result}
-                except FileNotFoundError as exc:
-                    st.error(str(exc))
+                valid_labs, validation_errors = validate_lab_values(vals)
+                if not valid_labs:
+                    for error in validation_errors:
+                        st.error(tr(error))
                     st.stop()
+                kidney_fields = ["age","bp","bgr","bu","sc","sod","pot","hemo","pcv","wc","rc",
+                                 "sg","al","su","rbc","pc","pcc","ba","htn","dm","cad","appet","pe","ane"]
+                missing_count = sum(vals.get(field) in (None, "") for field in kidney_fields)
+                if missing_count > 3:
+                    st.session_state.report={"name":name.strip(),"age":age,"sex":sex,"specialty":specialty,
+                        "symptoms":symptoms,"values":vals,"insufficient_data":True,"missing_count":missing_count}
+                else:
+                    try:
+                        ml_result = predict_ckd(vals)
+                        if ml_result.get("insufficient_data"):
+                            st.session_state.report={"name":name.strip(),"age":age,"sex":sex,"specialty":specialty,
+                                "symptoms":symptoms,"values":vals,"insufficient_data":True,
+                                "missing_count":ml_result["missing_count"]}
+                        else:
+                            st.session_state.report={"name":name.strip(),"age":age,"sex":sex,"specialty":specialty,
+                                "symptoms":symptoms,"values":vals,"ml_prediction":ml_result}
+                    except FileNotFoundError as exc:
+                        st.error(str(exc))
+                        st.stop()
             else:
                 st.session_state.report={"name":name.strip(),"age":age,"sex":sex,"specialty":specialty,"symptoms":symptoms,"values":vals,"analysis":analyze_lab_values(specialty,vals,symptoms)}
             st.session_state.page="results"
@@ -198,29 +274,49 @@ else:
         if st.button(tr("Back to data")): st.session_state.page="input";st.rerun()
     else:
         st.markdown(f'<div class="hero"><div class="eyebrow">MEDINOVA / REPORT</div><h2>{tr("Results")}</h2><p>{report["name"]}　•　{tr(report["specialty"])}　•　{report["age"]}</p></div>',unsafe_allow_html=True)
-        if report.get("ml_prediction"):
+        if report.get("insufficient_data"):
+            st.markdown('<div class="result-card">',unsafe_allow_html=True)
+            st.markdown(f"**{tr('Insufficient data — prediction was not run.')}**")
+            st.warning(tr("Provide at least 21 of the 24 CKD fields (no more than 3 may be missing)."))
+            st.caption(f"{report['missing_count']} / 24 "+("fields missing" if st.session_state.lang=="English" else "حقول ناقصة"))
+            st.markdown('</div>',unsafe_allow_html=True)
+            kidney_rows=[{"Field":tr(field),"Value":tr(str(value)) if value is not None else tr("Not provided"),
+                          "Input status":"Provided" if value is not None else tr("Not provided")}
+                         for field,value in report["values"].items()]
+            st.subheader(tr("Entered CKD features"))
+            st.dataframe(pd.DataFrame(kidney_rows),use_container_width=True,hide_index=True)
+            b1,b2=st.columns(2)
+            with b1:
+                if st.button(tr("Back to data"),use_container_width=True): st.session_state.page="input";st.rerun()
+            with b2:
+                if st.button(tr("New analysis"),use_container_width=True):
+                    st.session_state.report=None;st.session_state.page="input";st.rerun()
+        elif report.get("ml_prediction"):
             prediction = report["ml_prediction"]
             positive = prediction["prediction"] == 1
             st.markdown('<div class="result-card">', unsafe_allow_html=True)
-            st.markdown("**Machine Learning output**")
-            st.markdown("**Model prediction: CKD class**" if positive else "**Model prediction: Not-CKD class**")
-            st.metric("Model-estimated CKD probability", f"{prediction['probability']:.1%}")
-            st.caption(f"Selected model: {prediction['model_name']}")
+            st.markdown(f"**{tr('Model output')}**")
+            st.markdown(f"**{tr('Model prediction: CKD class') if positive else tr('Model prediction: Not-CKD class')}**")
+            st.metric(tr("Model-estimated CKD probability"),f"{prediction['probability']:.1%}")
+            st.caption(f"{tr('Selected model')}: {prediction['model_name']}")
             if prediction.get("cv_auc") is not None and prediction.get("cv_recall") is not None:
-                st.caption(f"Training CV ROC-AUC: {prediction['cv_auc']:.3f} | Training CV Recall: {prediction['cv_recall']:.3f}")
+                st.caption(f"{tr('Training CV ROC-AUC')}: {prediction['cv_auc']:.3f} | {tr('Training CV Recall')}: {prediction['cv_recall']:.3f}")
             if prediction.get("dataset_rows") is not None and prediction.get("test_rows") is not None:
                 st.caption(f"Dataset: {prediction['dataset_rows']} rows | Hold-out test: {prediction['test_rows']} rows")
             importance_rows = prediction.get("feature_importance", [])
             if importance_rows:
-                st.subheader("Top model features (educational explanation)")
+                st.subheader(tr("Top model features (educational explanation)"))
                 st.dataframe(importance_rows[:10], use_container_width=True, hide_index=True)
                 importance_plot = Path("results/feature_importance.png")
                 if importance_plot.exists():
                     st.image(str(importance_plot), caption="Feature importance from the selected model")
             st.markdown('</div>', unsafe_allow_html=True)
             st.warning("تنبيه: هذه نتيجة نموذج تعليمي مبني على Dataset بحثية صغيرة، وليست تشخيصًا طبيًا أو بديلًا عن الطبيب. الاحتمال المعروض ليس احتمالًا سريريًا معايرًا.")
-            st.subheader("Entered CKD features")
-            st.json(report["values"])
+            st.subheader(tr("Entered CKD features"))
+            kidney_rows=[{"Field":tr(field),"Value":tr(str(value)) if value is not None else tr("Not provided"),
+                          "Input status":"Provided" if value is not None else tr("Not provided")}
+                         for field,value in report["values"].items()]
+            st.dataframe(pd.DataFrame(kidney_rows),use_container_width=True,hide_index=True)
             st.info("Model output is for coursework and demonstration only. Do not use it to make healthcare decisions.")
             b1,b2=st.columns(2)
             with b1:
