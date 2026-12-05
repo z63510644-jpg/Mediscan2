@@ -4,5 +4,5 @@ pandas==2.2.3
 numpy==1.26.4
 scikit-learn==1.5.2
 matplotlib==3.9.2
-joblib==1.4.2
+joblib==1.5.3
 ucimlrepo==0.0.7
