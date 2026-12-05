@@ -40,6 +40,10 @@ jobs:
       - name: Train and evaluate selected model
         run: python train.py
 
+      - name: Verify Streamlit runtime dependencies
+        run: |
+          python -c "import streamlit, pandas, numpy, sklearn, matplotlib, joblib; print('joblib', joblib.__version__)"
+
       - name: Smoke-test Streamlit app startup
         run: |
           python - <<'PY'
