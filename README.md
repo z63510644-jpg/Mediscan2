@@ -83,6 +83,21 @@ MediScan2/
     └── feature_importance.png
 ```
 
+## Deploy on Streamlit Community Cloud
+
+The repository is prepared for Streamlit Community Cloud with `app.py` as the entrypoint and the root `requirements.txt` as its Python dependency file.
+
+**Important: choose Python 3.11 in Streamlit's Advanced settings when creating the app.** The model artifact was trained with the pinned scikit-learn stack in `requirements.txt`, and the GitHub training workflow verifies installation and model generation on Python 3.11. Community Cloud does not use `runtime.txt` to select the Python version.
+
+Deployment settings:
+
+- Repository: `z63510644-jpg/Mediscan2`
+- Branch: `main`
+- Main file path: `app.py`
+- Advanced settings → Python version: `3.11`
+
+If an app was already created with a different Python version, Community Cloud requires deleting and redeploying it to change that version. On redeployment, select Python 3.11 in Advanced settings before clicking Deploy. The app does not require secrets or external Linux packages.
+
 ## Run locally
 
 Python 3.10 or newer is recommended.
