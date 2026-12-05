@@ -40,6 +40,16 @@ jobs:
       - name: Train and evaluate selected model
         run: python train.py
 
+      - name: Smoke-test Streamlit app startup
+        run: |
+          python - <<'PY'
+          from streamlit.testing.v1 import AppTest
+          app = AppTest.from_file("app.py", default_timeout=90).run()
+          if app.exception:
+              raise app.exception[0].message
+          print("MediScan2 Streamlit startup completed without an app exception.")
+          PY
+
       - name: Verify generated outputs
         run: |
           test -s models/ckd_model.joblib
