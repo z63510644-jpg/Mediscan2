@@ -2,6 +2,10 @@
 from typing import Any, Dict, List, Tuple
 import math
 
+CKD_NUMERIC_FIELDS = frozenset({
+    "age", "bp", "bgr", "bu", "sc", "sod", "pot", "hemo", "pcv", "wc", "rc",
+})
+
 CKD_NUMERIC_LIMITS = {
     "age": (1, 120, "Age"), "bp": (40, 250, "Blood pressure"),
     "sc": (0.1, 30, "Serum creatinine"), "hemo": (3, 20, "Hemoglobin"),
@@ -27,7 +31,8 @@ def validate_patient_data(data: Dict[str, Any]) -> Tuple[bool, List[str]]:
 def validate_lab_values(lab_values: Dict[str, Any]) -> Tuple[bool, List[str]]:
     errors: List[str] = []
     for field, raw in lab_values.items():
-        if raw is None or raw == "":
+        # CKD categorical inputs are intentionally excluded from numeric validation.
+        if field not in CKD_NUMERIC_FIELDS or raw is None or raw == "":
             continue
         try:
             value = float(raw)

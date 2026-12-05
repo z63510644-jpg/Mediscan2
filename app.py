@@ -73,7 +73,9 @@ AR = {
 "Model-estimated CKD probability":"احتمال CKD وفق النموذج","Selected model":"النموذج المختار",
 "Training CV ROC-AUC":"ROC-AUC للتحقق التدريبي","Training CV Recall":"Recall للتحقق التدريبي",
 "Top model features (educational explanation)":"أهم خصائص النموذج (للتوضيح التعليمي)",
-"Entered CKD features":"مدخلات نموذج الكلى","Field":"الحقل","Value":"القيمة","Input status":"حالة الإدخال","Provided":"تم الإدخال",
+"Feature importance from the selected model":"أهمية الخصائص وفق النموذج المختار",
+"Field":"الحقل","Value":"القيمة","Input status":"حالة الإدخال","Provided":"تم الإدخال",
+"Entered CKD features":"مدخلات نموذج الكلى",
 "Insufficient data — prediction was not run.":"بيانات غير كافية — لم يتم تشغيل التنبؤ.",
 "Provide at least 21 of the 24 CKD fields (no more than 3 may be missing).":"أدخل 21 حقلًا على الأقل من أصل 24 (لا يُسمح بأكثر من 3 حقول ناقصة).",
 "Age must be between 1 and 120.":"يجب أن يكون العمر بين 1 و120 سنة.",
@@ -280,8 +282,8 @@ else:
             st.warning(tr("Provide at least 21 of the 24 CKD fields (no more than 3 may be missing)."))
             st.caption(f"{report['missing_count']} / 24 "+("fields missing" if st.session_state.lang=="English" else "حقول ناقصة"))
             st.markdown('</div>',unsafe_allow_html=True)
-            kidney_rows=[{"Field":tr(field),"Value":tr(str(value)) if value is not None else tr("Not provided"),
-                          "Input status":"Provided" if value is not None else tr("Not provided")}
+            kidney_rows=[{tr("Field"):tr(field),tr("Value"):tr(str(value)) if value is not None else tr("Not provided"),
+                          tr("Input status"):tr("Provided") if value is not None else tr("Not provided")}
                          for field,value in report["values"].items()]
             st.subheader(tr("Entered CKD features"))
             st.dataframe(pd.DataFrame(kidney_rows),use_container_width=True,hide_index=True)
@@ -302,22 +304,31 @@ else:
             if prediction.get("cv_auc") is not None and prediction.get("cv_recall") is not None:
                 st.caption(f"{tr('Training CV ROC-AUC')}: {prediction['cv_auc']:.3f} | {tr('Training CV Recall')}: {prediction['cv_recall']:.3f}")
             if prediction.get("dataset_rows") is not None and prediction.get("test_rows") is not None:
-                st.caption(f"Dataset: {prediction['dataset_rows']} rows | Hold-out test: {prediction['test_rows']} rows")
+                if st.session_state.lang == "العربية":
+                    st.caption(f"مجموعة البيانات: {prediction['dataset_rows']} سجلًا | بيانات الاختبار المنفصلة: {prediction['test_rows']} سجلًا")
+                else:
+                    st.caption(f"Dataset: {prediction['dataset_rows']} rows | Hold-out test: {prediction['test_rows']} rows")
             importance_rows = prediction.get("feature_importance", [])
             if importance_rows:
                 st.subheader(tr("Top model features (educational explanation)"))
                 st.dataframe(importance_rows[:10], use_container_width=True, hide_index=True)
                 importance_plot = Path("results/feature_importance.png")
                 if importance_plot.exists():
-                    st.image(str(importance_plot), caption="Feature importance from the selected model")
+                    st.image(str(importance_plot), caption=tr("Feature importance from the selected model"))
             st.markdown('</div>', unsafe_allow_html=True)
-            st.warning("تنبيه: هذه نتيجة نموذج تعليمي مبني على Dataset بحثية صغيرة، وليست تشخيصًا طبيًا أو بديلًا عن الطبيب. الاحتمال المعروض ليس احتمالًا سريريًا معايرًا.")
+            if st.session_state.lang == "العربية":
+                st.warning("تنبيه: هذه نتيجة نموذج تعليمي مبني على مجموعة بيانات بحثية صغيرة، وليست تشخيصًا طبيًا أو بديلًا عن الطبيب. الاحتمال المعروض ليس احتمالًا سريريًا معايرًا.")
+            else:
+                st.warning("Important: this is an educational model result based on a small research dataset, not a medical diagnosis or a substitute for a clinician. The displayed probability is not clinically calibrated.")
             st.subheader(tr("Entered CKD features"))
-            kidney_rows=[{"Field":tr(field),"Value":tr(str(value)) if value is not None else tr("Not provided"),
-                          "Input status":"Provided" if value is not None else tr("Not provided")}
+            kidney_rows=[{tr("Field"):tr(field),tr("Value"):tr(str(value)) if value is not None else tr("Not provided"),
+                          tr("Input status"):tr("Provided") if value is not None else tr("Not provided")}
                          for field,value in report["values"].items()]
             st.dataframe(pd.DataFrame(kidney_rows),use_container_width=True,hide_index=True)
-            st.info("Model output is for coursework and demonstration only. Do not use it to make healthcare decisions.")
+            if st.session_state.lang == "العربية":
+                st.info("نتيجة النموذج مخصصة للمقرر الدراسي والتوضيح فقط. لا تستخدمها لاتخاذ قرارات صحية.")
+            else:
+                st.info("Model output is for coursework and demonstration only. Do not use it to make healthcare decisions.")
             b1,b2=st.columns(2)
             with b1:
                 if st.button(tr("Back to data"),use_container_width=True): st.session_state.page="input";st.rerun()
