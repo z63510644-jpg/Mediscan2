@@ -156,46 +156,6 @@
       "importance": 8.333333333321313e-06
     },
     {
-      "feature": "su",
-      "importance": 0.0
-    },
-    {
-      "feature": "sg",
-      "importance": 0.0
-    },
-    {
-      "feature": "pot",
-      "importance": 0.0
-    },
-    {
-      "feature": "pe",
-      "importance": 0.0
-    },
-    {
-      "feature": "age",
-      "importance": 0.0
-    },
-    {
-      "feature": "pcc",
-      "importance": 0.0
-    },
-    {
-      "feature": "al",
-      "importance": 0.0
-    },
-    {
-      "feature": "htn",
-      "importance": 0.0
-    },
-    {
-      "feature": "dm",
-      "importance": 0.0
-    },
-    {
-      "feature": "cad",
-      "importance": 0.0
-    },
-    {
       "feature": "ba",
       "importance": 0.0
     },
@@ -204,11 +164,51 @@
       "importance": 0.0
     },
     {
+      "feature": "age",
+      "importance": 0.0
+    },
+    {
+      "feature": "al",
+      "importance": 0.0
+    },
+    {
       "feature": "ane",
       "importance": 0.0
     },
     {
+      "feature": "dm",
+      "importance": 0.0
+    },
+    {
+      "feature": "pe",
+      "importance": 0.0
+    },
+    {
+      "feature": "pcc",
+      "importance": 0.0
+    },
+    {
       "feature": "pc",
+      "importance": 0.0
+    },
+    {
+      "feature": "htn",
+      "importance": 0.0
+    },
+    {
+      "feature": "cad",
+      "importance": 0.0
+    },
+    {
+      "feature": "pot",
+      "importance": 0.0
+    },
+    {
+      "feature": "sg",
+      "importance": 0.0
+    },
+    {
+      "feature": "su",
       "importance": 0.0
     }
   ],
