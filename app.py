@@ -8,6 +8,47 @@ import pandas as pd
 
 st.set_page_config(page_title="MediScan2", page_icon="✚", layout="wide", initial_sidebar_state="collapsed")
 
+# --- Password gate: nothing below renders until the password is entered ---
+import hmac
+import os
+
+
+def _mediscan_password():
+    """The shared password: environment variable first, then Streamlit secrets."""
+    from_env = os.environ.get("APP_PASSWORD", "").strip()
+    if from_env:
+        return from_env
+    try:
+        if not st.secrets.load_if_toml_exists():
+            return ""
+        return str(st.secrets.get("APP_PASSWORD", "") or "").strip()
+    except Exception:
+        return ""
+
+
+def _mediscan_gate():
+    if st.session_state.get("mediscan2_unlocked"):
+        return
+    expected = _mediscan_password()
+    if not expected:
+        st.error("This app is locked: APP_PASSWORD is not set on this deployment.")
+        st.stop()
+    st.markdown("### MediScan2")
+    st.caption("Enter the password to open the app.")
+    with st.form("mediscan2_gate"):
+        entered = st.text_input("Password", type="password", label_visibility="collapsed")
+        submitted = st.form_submit_button("Enter")
+    if submitted:
+        if hmac.compare_digest(entered.strip(), expected):
+            st.session_state["mediscan2_unlocked"] = True
+            st.rerun()
+        else:
+            st.error("Wrong password.")
+    st.stop()
+
+
+_mediscan_gate()
+
 # Local CSS only: no remote fonts/assets, keeping initial load light.
 st.markdown("""
 <style>
